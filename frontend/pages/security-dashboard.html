@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security Dashboard — CommunityHub</title>
+  <link rel="stylesheet" href="/css/main.css" />
+  <script src="https://cdn.socket.io/4.6.2/socket.io.min.js"></script>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <div id="topbarContainer"></div>
+    <main class="page-content">
+
+      <div class="stats-grid">
+        <div class="stat-card blue animate-in"><div class="stat-header"><div class="stat-icon">👥</div><span class="stat-trend neutral">Today</span></div><div class="stat-value" id="sTotal">—</div><div class="stat-label">Today's Visitors</div></div>
+        <div class="stat-card green animate-in"><div class="stat-header"><div class="stat-icon">✅</div><span class="stat-trend up" id="approvedPct">—</span></div><div class="stat-value" id="sApproved">—</div><div class="stat-label">Approved</div></div>
+        <div class="stat-card red animate-in"><div class="stat-header"><div class="stat-icon">❌</div></div><div class="stat-value" id="sRejected">—</div><div class="stat-label">Rejected</div></div>
+        <div class="stat-card amber animate-in"><div class="stat-header"><div class="stat-icon">⏳</div></div><div class="stat-value" id="sPending">—</div><div class="stat-label">Pending</div></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:20px">
+        <!-- Quick Add -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div><div class="card-title">Quick Add Visitor</div><div class="card-subtitle">Log a visitor entry</div></div>
+          </div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">Visitor Name<span>*</span></label>
+              <input type="text" id="qName" class="form-control" placeholder="John Smith" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone Number<span>*</span></label>
+              <input type="tel" id="qPhone" class="form-control" placeholder="+91 98765 43210" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Purpose<span>*</span></label>
+              <select id="qPurpose" class="form-control">
+                <option value="">Select purpose</option>
+                <option>Delivery</option>
+                <option>Family / Friend</option>
+                <option>Service / Repair</option>
+                <option>Guest</option>
+                <option>Cab Driver</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Flat Number<span>*</span></label>
+              <input type="text" id="qFlat" class="form-control" placeholder="A-201" />
+            </div>
+            <button class="btn btn-primary btn-full" id="addVisitorBtn" onclick="quickAddVisitor()">Add Visitor & Notify Resident</button>
+          </div>
+        </div>
+
+        <!-- Recent log -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div><div class="card-title">Today's Log</div><div class="card-subtitle">Live visitor status updates</div></div>
+            <a href="/pages/security-visitors.html" class="btn btn-ghost btn-sm">Full history →</a>
+          </div>
+          <div id="liveLog" style="max-height:440px;overflow-y:auto">
+            <div style="padding:32px;text-align:center;color:var(--text-muted)">Loading…</div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/dashboard-shared.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const user = initPage('security', 'security-dashboard', 'Security Dashboard', 'Gate management & visitor control');
+  if (!user) return;
+  await Promise.all([loadStats(), loadTodayLog()]);
+  initSocket(user.id, {
+    visitor_decision: (data) => {
+      showToast(`Visitor ${data.status}`, `${data.visitorName} – Flat ${data.flatNumber}`, data.status === 'approved' ? 'success' : 'error');
+      loadStats(); loadTodayLog();
+    }
+  });
+});
+
+async function loadStats() {
+  try {
+    const d = await api.getVisitorStats();
+    document.getElementById('sTotal').textContent = d.total;
+    document.getElementById('sApproved').textContent = d.approved;
+    document.getElementById('sRejected').textContent = d.rejected;
+    document.getElementById('sPending').textContent = d.pending;
+    const pct = d.total > 0 ? Math.round((d.approved/d.total)*100) : 0;
+    document.getElementById('approvedPct').textContent = `${pct}%`;
+  } catch {}
+}
+
+async function loadTodayLog() {
+  try {
+    const today = new Date().toISOString().split('T')[0];
+    const { visitors } = await api.getVisitors({ date: today, limit: 20 });
+    const el = document.getElementById('liveLog');
+    if (!visitors.length) {
+      el.innerHTML = '<div class="empty-state"><div class="empty-icon">🚗</div><p>No visitors logged today</p></div>';
+      return;
+    }
+    el.innerHTML = visitors.map(v => `
+      <div style="padding:14px 20px;border-bottom:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="width:38px;height:38px;background:var(--surface-2);border-radius:var(--radius-full);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">👤</div>
+          <div>
+            <div style="font-weight:600;font-size:.875rem">${v.visitorName}</div>
+            <div style="font-size:.72rem;color:var(--text-muted)">${v.purpose} · Flat ${v.flatNumber}</div>
+          </div>
+        </div>
+        <div style="text-align:right">
+          ${statusBadge(v.status)}
+          <div style="font-size:.7rem;color:var(--text-muted);margin-top:3px">${timeAgo(v.createdAt)}</div>
+        </div>
+      </div>
+    `).join('');
+  } catch {}
+}
+
+async function quickAddVisitor() {
+  const visitorName = document.getElementById('qName').value.trim();
+  const phone = document.getElementById('qPhone').value.trim();
+  const purpose = document.getElementById('qPurpose').value;
+  const flatNumber = document.getElementById('qFlat').value.trim();
+  if (!visitorName || !phone || !purpose || !flatNumber) return showToast('Missing fields', 'Fill all required fields', 'warning');
+  const btn = document.getElementById('addVisitorBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Notifying resident…';
+  try {
+    await api.addVisitor({ visitorName, phone, purpose, flatNumber });
+    showToast('Visitor Added!', 'Resident has been notified', 'success');
+    document.getElementById('qName').value = '';
+    document.getElementById('qPhone').value = '';
+    document.getElementById('qPurpose').value = '';
+    document.getElementById('qFlat').value = '';
+    await Promise.all([loadStats(), loadTodayLog()]);
+  } catch (err) { showToast('Error', err.message, 'error'); }
+  finally { btn.disabled = false; btn.textContent = 'Add Visitor & Notify Resident'; }
+}
+</script>
+</body>
+</html>

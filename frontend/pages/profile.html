@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile — CommunityHub</title>
+  <link rel="stylesheet" href="/css/main.css" />
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <div id="topbarContainer"></div>
+    <main class="page-content">
+      <div style="max-width:640px;margin:0 auto">
+
+        <!-- Profile Card -->
+        <div class="card animate-in" style="margin-bottom:20px">
+          <div style="background:linear-gradient(135deg,var(--primary),var(--accent));height:100px;position:relative;border-radius:var(--radius-lg) var(--radius-lg) 0 0"></div>
+          <div style="padding:0 28px 28px">
+            <div style="display:flex;align-items:flex-end;gap:16px;margin-top:-32px;margin-bottom:20px">
+              <div id="profileAvatar" style="width:64px;height:64px;background:linear-gradient(135deg,var(--primary-dark),var(--primary));border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.5rem;font-weight:800;border:3px solid #fff;flex-shrink:0">?</div>
+              <div style="padding-bottom:4px">
+                <div style="font-size:1.2rem;font-weight:800;font-family:var(--font-display)" id="profileName">—</div>
+                <div style="font-size:.82rem;color:var(--text-muted)" id="profileRole">—</div>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px" id="profileDetails">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Account Info -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div><div class="card-title">Account Information</div></div>
+          </div>
+          <div class="card-body" id="accountInfo">Loading…</div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/dashboard-shared.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const user = getUser();
+  if (!user) { window.location.href = '/index.html'; return; }
+  api.setToken(localStorage.getItem('ch_token'));
+
+  const role = user.role;
+  const navMap = { resident: 'resident-dashboard', security: 'security-dashboard', admin: 'admin-dashboard' };
+
+  // Build sidebar based on role
+  document.querySelector('.sidebar').innerHTML = buildSidebar(role, 'profile');
+  document.getElementById('topbarContainer').innerHTML = buildTopbar('Profile', 'Your account details');
+  initNotifPanel(); loadNotifications();
+
+  document.getElementById('profileAvatar').textContent = user.name?.charAt(0).toUpperCase();
+  document.getElementById('profileName').textContent = user.name;
+  document.getElementById('profileRole').textContent = user.role.charAt(0).toUpperCase() + user.role.slice(1);
+
+  const details = [
+    { label: 'Email', value: user.email, icon: '📧' },
+    { label: 'Role', value: user.role, icon: '👤' },
+    ...(role === 'resident' ? [
+      { label: 'Apartment ID', value: user.apartmentId || '—', icon: '🏢' },
+      { label: 'Flat Number', value: user.flatNumber || '—', icon: '🏠' }
+    ] : []),
+    ...(role === 'security' ? [
+      { label: 'Security ID', value: user.securityId || '—', icon: '🛡️' }
+    ] : [])
+  ];
+
+  document.getElementById('profileDetails').innerHTML = details.map(d => `
+    <div style="background:var(--surface-2);border-radius:var(--radius);padding:14px">
+      <div style="font-size:.72rem;color:var(--text-muted);margin-bottom:4px">${d.icon} ${d.label}</div>
+      <div style="font-weight:600;font-size:.9rem">${d.value}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('accountInfo').innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border-light)">
+      <span style="font-size:.875rem;color:var(--text-secondary)">Account Status</span>
+      <span class="badge badge-success">Active & Verified</span>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border-light)">
+      <span style="font-size:.875rem;color:var(--text-secondary)">Member Since</span>
+      <span style="font-size:.875rem;font-weight:600">—</span>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0">
+      <span style="font-size:.875rem;color:var(--text-secondary)">Authentication</span>
+      <span class="badge badge-info">JWT Secured</span>
+    </div>
+    <div style="margin-top:20px">
+      <button onclick="logout()" class="btn btn-danger">🚪 Sign Out</button>
+    </div>
+  `;
+
+  // Load fresh data from API
+  try {
+    const fresh = await api.getMe();
+    const u = fresh.user;
+    document.getElementById('accountInfo').querySelector('span:nth-of-type(4)').textContent = formatDate(u.createdAt);
+  } catch {}
+});
+</script>
+</body>
+</html>

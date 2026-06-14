@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Complaints — CommunityHub Admin</title>
+  <link rel="stylesheet" href="/css/main.css" />
+  <script src="https://cdn.socket.io/4.6.2/socket.io.min.js"></script>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <div id="topbarContainer"></div>
+    <main class="page-content">
+
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+        <div class="stat-card red animate-in"><div class="stat-header"><div class="stat-icon">🔴</div></div><div class="stat-value" id="sOpen">—</div><div class="stat-label">Open</div></div>
+        <div class="stat-card amber animate-in"><div class="stat-header"><div class="stat-icon">🟡</div></div><div class="stat-value" id="sAssigned">—</div><div class="stat-label">Assigned</div></div>
+        <div class="stat-card blue animate-in"><div class="stat-header"><div class="stat-icon">🔵</div></div><div class="stat-value" id="sInProgress">—</div><div class="stat-label">In Progress</div></div>
+        <div class="stat-card green animate-in"><div class="stat-header"><div class="stat-icon">🟢</div></div><div class="stat-value" id="sResolved">—</div><div class="stat-label">Resolved</div></div>
+      </div>
+
+      <div class="card animate-in">
+        <div class="card-header">
+          <div><div class="card-title">All Complaints</div><div class="card-subtitle">Manage community issues</div></div>
+        </div>
+        <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap">
+          <div class="search-bar" style="width:220px">
+            <span>🔍</span>
+            <input type="text" id="search" placeholder="Search complaints…" oninput="filterComplaints()" />
+          </div>
+          <select class="form-control" id="statusFilter" style="width:140px" onchange="loadComplaints()">
+            <option value="">All Status</option>
+            <option value="open">Open</option>
+            <option value="assigned">Assigned</option>
+            <option value="in_progress">In Progress</option>
+            <option value="resolved">Resolved</option>
+          </select>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Title</th><th>Raised By</th><th>Category</th><th>Priority</th><th>Status</th><th>Date</th><th>Action</th></tr>
+            </thead>
+            <tbody id="complaintsTable"><tr><td colspan="7" style="padding:32px;text-align:center;color:var(--text-muted)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- MANAGE COMPLAINT MODAL -->
+<div class="modal-overlay" id="manageModal">
+  <div class="modal" style="max-width:580px">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modalComplaintTitle">Manage Complaint</div>
+        <p style="font-size:.78rem;color:var(--text-muted);margin-top:2px" id="modalComplaintMeta"></p>
+      </div>
+      <button class="modal-close" data-modal-close="manageModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:var(--surface-2);border-radius:var(--radius);padding:14px;margin-bottom:18px;font-size:.875rem;color:var(--text-secondary)" id="modalDescription"></div>
+      <div class="form-group">
+        <label class="form-label">Update Status</label>
+        <select id="newStatus" class="form-control">
+          <option value="open">🔴 Open</option>
+          <option value="assigned">🟡 Assigned</option>
+          <option value="in_progress">🔵 In Progress</option>
+          <option value="resolved">🟢 Resolved</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Assign To</label>
+        <input type="text" id="assignedTo" class="form-control" placeholder="e.g. Maintenance Team, Electrician" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Admin Notes</label>
+        <textarea id="adminNotes" class="form-control" rows="3" placeholder="Add notes visible to the resident…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-modal-close="manageModal">Cancel</button>
+      <button class="btn btn-primary" id="updateBtn" onclick="updateComplaint()">Update Complaint</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/dashboard-shared.js"></script>
+<script>
+let allComplaints = [], currentComplaintId = null;
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const user = initPage('admin', 'admin-complaints', 'Complaints', 'Manage all community complaints');
+  if (!user) return;
+  await Promise.all([loadStats(), loadComplaints()]);
+  initSocket(user.id, { new_complaint: () => { loadStats(); loadComplaints(); } });
+});
+
+async function loadStats() {
+  try {
+    const d = await api.getComplaintStats();
+    document.getElementById('sOpen').textContent = d.open;
+    document.getElementById('sAssigned').textContent = d.assigned;
+    document.getElementById('sInProgress').textContent = d.in_progress;
+    document.getElementById('sResolved').textContent = d.resolved;
+  } catch {}
+}
+
+async function loadComplaints() {
+  const status = document.getElementById('statusFilter').value;
+  const params = {};
+  if (status) params.status = status;
+  try {
+    const { complaints } = await api.getComplaints(params);
+    allComplaints = complaints;
+    renderTable(complaints);
+  } catch (err) { showToast('Error', err.message, 'error'); }
+}
+
+function renderTable(complaints) {
+  const tbody = document.getElementById('complaintsTable');
+  if (!complaints.length) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📋</div><h4>No complaints found</h4></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = complaints.map(c => `
+    <tr>
+      <td><div style="font-weight:600;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.title}</div></td>
+      <td>
+        <div style="font-size:.875rem;font-weight:500">${c.raisedBy?.name || 'Unknown'}</div>
+        <div style="font-size:.72rem;color:var(--text-muted)">${c.raisedBy?.flatNumber || ''}</div>
+      </td>
+      <td><span class="badge badge-neutral">${c.category}</span></td>
+      <td>${priorityBadge(c.priority)}</td>
+      <td>${statusBadge(c.status)}</td>
+      <td style="font-size:.78rem;color:var(--text-muted)">${formatDate(c.createdAt)}</td>
+      <td>
+        <button onclick="openManageModal('${c._id}')" class="btn btn-secondary btn-sm">Manage</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterComplaints() {
+  const q = document.getElementById('search').value.toLowerCase();
+  renderTable(allComplaints.filter(c => c.title.toLowerCase().includes(q) || (c.raisedBy?.name || '').toLowerCase().includes(q) || c.category.includes(q)));
+}
+
+function openManageModal(id) {
+  const c = allComplaints.find(x => x._id === id);
+  if (!c) return;
+  currentComplaintId = id;
+  document.getElementById('modalComplaintTitle').textContent = c.title;
+  document.getElementById('modalComplaintMeta').textContent = `By ${c.raisedBy?.name || 'Unknown'} · ${c.category} · ${formatDate(c.createdAt)}`;
+  document.getElementById('modalDescription').textContent = c.description;
+  document.getElementById('newStatus').value = c.status;
+  document.getElementById('assignedTo').value = c.assignedTo || '';
+  document.getElementById('adminNotes').value = c.adminNotes || '';
+  openModal('manageModal');
+}
+
+async function updateComplaint() {
+  if (!currentComplaintId) return;
+  const btn = document.getElementById('updateBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  try {
+    await api.updateComplaint(currentComplaintId, {
+      status: document.getElementById('newStatus').value,
+      assignedTo: document.getElementById('assignedTo').value,
+      adminNotes: document.getElementById('adminNotes').value
+    });
+    closeModal('manageModal');
+    showToast('Complaint updated!', 'Resident has been notified', 'success');
+    await Promise.all([loadStats(), loadComplaints()]);
+  } catch (err) { showToast('Error', err.message, 'error'); }
+  finally { btn.disabled = false; btn.textContent = 'Update Complaint'; }
+}
+</script>
+</body>
+</html>

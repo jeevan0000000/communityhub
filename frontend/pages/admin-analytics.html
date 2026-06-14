@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytics — CommunityHub Admin</title>
+  <link rel="stylesheet" href="/css/main.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <div id="topbarContainer"></div>
+    <main class="page-content">
+
+      <!-- KPI row -->
+      <div class="stats-grid" style="margin-bottom:24px">
+        <div class="stat-card blue animate-in"><div class="stat-header"><div class="stat-icon">👥</div><span class="stat-trend up">+0%</span></div><div class="stat-value" id="kResidents">—</div><div class="stat-label">Total Residents</div></div>
+        <div class="stat-card cyan animate-in"><div class="stat-header"><div class="stat-icon">🚗</div><span class="stat-trend neutral">Today</span></div><div class="stat-value" id="kVisitors">—</div><div class="stat-label">Today's Visitors</div></div>
+        <div class="stat-card red animate-in"><div class="stat-header"><div class="stat-icon">📋</div></div><div class="stat-value" id="kComplaints">—</div><div class="stat-label">Open Complaints</div></div>
+        <div class="stat-card green animate-in"><div class="stat-header"><div class="stat-icon">💰</div></div><div class="stat-value" id="kRevenue">—</div><div class="stat-label">Monthly Revenue</div></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:20px">
+        <!-- Visitor Bar Chart -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div><div class="card-title">Visitor Trend — Last 7 Days</div></div>
+          </div>
+          <div class="card-body"><div class="chart-container" style="height:260px"><canvas id="visitorBar"></canvas></div></div>
+        </div>
+
+        <!-- Complaint Doughnut -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div><div class="card-title">Complaints by Category</div></div>
+          </div>
+          <div class="card-body"><div class="chart-container" style="height:260px"><canvas id="complaintDoughnut"></canvas></div></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <!-- Complaint Status Pie -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div><div class="card-title">Complaint Status Distribution</div></div>
+          </div>
+          <div class="card-body"><div class="chart-container" style="height:220px"><canvas id="statusPie"></canvas></div></div>
+        </div>
+
+        <!-- Visitor Approval Rate -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div><div class="card-title">Visitor Approval Rate</div></div>
+          </div>
+          <div class="card-body"><div class="chart-container" style="height:220px"><canvas id="approvalDoughnut"></canvas></div></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/dashboard-shared.js"></script>
+<script>
+const CHART_COLORS = ['#3b82f6','#06b6d4','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899'];
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const user = initPage('admin', 'admin-analytics', 'Analytics', 'Community insights & trends');
+  if (!user) return;
+  await loadAnalytics();
+});
+
+async function loadAnalytics() {
+  try {
+    const [stats, vStats, cStats] = await Promise.all([
+      api.getAdminStats(),
+      api.getVisitorStats(),
+      api.getComplaintStats()
+    ]);
+
+    // KPIs
+    document.getElementById('kResidents').textContent = stats.stats.totalResidents;
+    document.getElementById('kVisitors').textContent = stats.stats.todayVisitors;
+    document.getElementById('kComplaints').textContent = stats.stats.openComplaints;
+    document.getElementById('kRevenue').textContent = formatCurrency(stats.stats.monthlyRevenue);
+
+    // Visitor Bar
+    const vt = stats.visitorTrend;
+    new Chart(document.getElementById('visitorBar'), {
+      type: 'bar',
+      data: {
+        labels: vt.map(d => d.date),
+        datasets: [{
+          label: 'Visitors', data: vt.map(d => d.count),
+          backgroundColor: CHART_COLORS.map(c => c + '30'),
+          borderColor: CHART_COLORS,
+          borderWidth: 2, borderRadius: 8,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { stepSize: 1 } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+
+    // Category Doughnut
+    const cc = stats.complaintByCategory;
+    if (cc.length) {
+      new Chart(document.getElementById('complaintDoughnut'), {
+        type: 'doughnut',
+        data: {
+          labels: cc.map(c => c._id),
+          datasets: [{ data: cc.map(c => c.count), backgroundColor: CHART_COLORS, borderWidth: 2, borderColor: '#fff' }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { padding: 12, font: { size: 11 } } } } }
+      });
+    } else {
+      document.getElementById('complaintDoughnut').parentElement.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>No complaint data</p></div>';
+    }
+
+    // Status Pie
+    new Chart(document.getElementById('statusPie'), {
+      type: 'pie',
+      data: {
+        labels: ['Open', 'Assigned', 'In Progress', 'Resolved'],
+        datasets: [{ data: [cStats.open, cStats.assigned, cStats.in_progress, cStats.resolved], backgroundColor: ['#ef4444','#f59e0b','#3b82f6','#10b981'], borderWidth: 2, borderColor: '#fff' }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { padding: 12, font: { size: 11 } } } } }
+    });
+
+    // Approval Rate Doughnut
+    const total = vStats.total || 1;
+    new Chart(document.getElementById('approvalDoughnut'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Approved', 'Rejected', 'Pending'],
+        datasets: [{ data: [vStats.approved, vStats.rejected, vStats.pending], backgroundColor: ['#10b981','#ef4444','#f59e0b'], borderWidth: 2, borderColor: '#fff' }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { padding: 12, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => ` ${ctx.label}: ${ctx.parsed} (${Math.round((ctx.parsed/total)*100)}%)`
+            }
+          }
+        }
+      }
+    });
+
+  } catch (err) { showToast('Error loading analytics', err.message, 'error'); }
+}
+</script>
+</body>
+</html>

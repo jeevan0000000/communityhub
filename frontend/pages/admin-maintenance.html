@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maintenance — CommunityHub Admin</title>
+  <link rel="stylesheet" href="/css/main.css" />
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <div id="topbarContainer"></div>
+    <main class="page-content">
+
+      <!-- Summary cards -->
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+        <div class="stat-card green animate-in"><div class="stat-header"><div class="stat-icon">✅</div></div><div class="stat-value" id="sPaid">—</div><div class="stat-label">Paid</div></div>
+        <div class="stat-card red animate-in"><div class="stat-header"><div class="stat-icon">⏳</div></div><div class="stat-value" id="sPending">—</div><div class="stat-label">Pending</div></div>
+        <div class="stat-card blue animate-in"><div class="stat-header"><div class="stat-icon">👥</div></div><div class="stat-value" id="sTotal">—</div><div class="stat-label">Total Residents</div></div>
+        <div class="stat-card amber animate-in"><div class="stat-header"><div class="stat-icon">💰</div></div><div class="stat-value" id="sRevenue">—</div><div class="stat-label">Revenue Collected</div></div>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-bottom:20px;align-items:center">
+        <div>
+          <div style="font-size:.875rem;font-weight:600;color:var(--text-primary)" id="currentMonthLabel">—</div>
+          <div style="font-size:.75rem;color:var(--text-muted)">Current billing period</div>
+        </div>
+        <button class="btn btn-primary" onclick="generateBills()" id="genBtn" style="margin-left:auto">⚡ Generate Monthly Bills</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <!-- Paid -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div><div class="card-title">✅ Paid Residents</div><div class="card-subtitle" id="paidCount">—</div></div>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead><tr><th>Resident</th><th>Flat</th><th>Amount</th><th>Paid On</th></tr></thead>
+              <tbody id="paidTable"><tr><td colspan="4" style="padding:24px;text-align:center;color:var(--text-muted)">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Pending -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div><div class="card-title">⏳ Pending Residents</div><div class="card-subtitle" id="pendingCount">—</div></div>
+          </div>
+          <div id="pendingList"><div style="padding:24px;text-align:center;color:var(--text-muted)">Loading…</div></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/dashboard-shared.js"></script>
+<script>
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const user = initPage('admin', 'admin-maintenance', 'Maintenance', 'Monthly billing management');
+  if (!user) return;
+  await loadData();
+});
+
+async function loadData() {
+  try {
+    const d = await api.getAdminPayments();
+    const [y, m] = d.month.split('-');
+    document.getElementById('currentMonthLabel').textContent = `${MONTHS[parseInt(m)-1]} ${y}`;
+
+    document.getElementById('sPaid').textContent = d.paidPayments.length;
+    document.getElementById('sPending').textContent = d.pendingResidents.length;
+    document.getElementById('sTotal').textContent = d.totalResidents;
+    document.getElementById('sRevenue').textContent = formatCurrency(d.monthlyRevenue);
+    document.getElementById('paidCount').textContent = `${d.paidPayments.length} residents paid`;
+    document.getElementById('pendingCount').textContent = `${d.pendingResidents.length} residents pending`;
+
+    // Paid table
+    const paidTbody = document.getElementById('paidTable');
+    if (!d.paidPayments.length) {
+      paidTbody.innerHTML = '<tr><td colspan="4"><div class="empty-state" style="padding:20px"><p>No payments yet</p></div></td></tr>';
+    } else {
+      paidTbody.innerHTML = d.paidPayments.map(p => `
+        <tr>
+          <td><div style="font-weight:600;font-size:.875rem">${p.resident?.name || 'Unknown'}</div></td>
+          <td><span class="badge badge-neutral">${p.resident?.flatNumber || '—'}</span></td>
+          <td style="font-weight:600;color:var(--success)">₹${p.amount}</td>
+          <td style="font-size:.78rem;color:var(--text-muted)">${formatDate(p.paidAt)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Pending list
+    const pendingEl = document.getElementById('pendingList');
+    if (!d.pendingResidents.length) {
+      pendingEl.innerHTML = '<div class="empty-state" style="padding:20px"><div class="empty-icon">🎉</div><p>All residents have paid!</p></div>';
+    } else {
+      pendingEl.innerHTML = d.pendingResidents.map(r => `
+        <div style="padding:12px 20px;border-bottom:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="width:32px;height:32px;background:var(--danger-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;color:var(--danger)">${r.name.charAt(0)}</div>
+            <div>
+              <div style="font-size:.875rem;font-weight:600">${r.name}</div>
+              <div style="font-size:.72rem;color:var(--text-muted)">Flat ${r.flatNumber || '—'}</div>
+            </div>
+          </div>
+          <span class="badge badge-danger">Pending ₹2,500</span>
+        </div>
+      `).join('');
+    }
+  } catch (err) { showToast('Error', err.message, 'error'); }
+}
+
+async function generateBills() {
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Generating…';
+  try {
+    const d = await api.generateMonthlyBills();
+    showToast('Bills Generated!', `${d.created} new bills created for ${d.total} residents`, 'success');
+    await loadData();
+  } catch (err) { showToast('Error', err.message, 'error'); }
+  finally { btn.disabled = false; btn.textContent = '⚡ Generate Monthly Bills'; }
+}
+</script>
+</body>
+</html>

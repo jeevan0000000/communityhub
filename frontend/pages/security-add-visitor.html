@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Add Visitor — CommunityHub</title>
+  <link rel="stylesheet" href="/css/main.css" />
+  <script src="https://cdn.socket.io/4.6.2/socket.io.min.js"></script>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <div id="topbarContainer"></div>
+    <main class="page-content">
+      <div style="max-width:600px;margin:0 auto">
+        <div class="card animate-in">
+          <div class="card-header">
+            <div><div class="card-title">Log Visitor Entry</div><div class="card-subtitle">Fill details to notify the resident</div></div>
+          </div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">Visitor Full Name<span>*</span></label>
+              <input type="text" id="vName" class="form-control" placeholder="e.g. Ravi Kumar" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone Number<span>*</span></label>
+              <input type="tel" id="vPhone" class="form-control" placeholder="+91 98765 43210" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Flat Number<span>*</span></label>
+              <input type="text" id="vFlat" class="form-control" placeholder="e.g. A-201" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Purpose of Visit<span>*</span></label>
+              <select id="vPurpose" class="form-control">
+                <option value="">Select purpose</option>
+                <option value="Delivery">📦 Delivery</option>
+                <option value="Family / Friend">👨‍👩‍👧 Family / Friend</option>
+                <option value="Service / Repair">🔧 Service / Repair</option>
+                <option value="Guest">🤝 Guest</option>
+                <option value="Cab Driver">🚗 Cab Driver</option>
+                <option value="Doctor / Medical">🏥 Doctor / Medical</option>
+                <option value="Other">📝 Other</option>
+              </select>
+            </div>
+            <div style="background:var(--primary-50);border:1px solid var(--primary-100);border-radius:var(--radius);padding:12px 14px;margin-bottom:20px;display:flex;gap:8px;align-items:center">
+              <span>🔔</span>
+              <p style="font-size:.82rem;color:var(--primary);margin:0">The resident will receive an instant notification to approve or reject this visitor.</p>
+            </div>
+            <button class="btn btn-primary btn-full btn-lg" id="submitBtn" onclick="submitVisitor()">
+              🚪 Log Visitor & Notify Resident
+            </button>
+          </div>
+        </div>
+
+        <!-- Success state -->
+        <div class="card animate-in" id="successCard" style="display:none;margin-top:16px">
+          <div class="card-body" style="text-align:center;padding:32px">
+            <div style="font-size:3rem;margin-bottom:12px">✅</div>
+            <h3 style="margin-bottom:8px">Visitor Logged!</h3>
+            <p id="successMsg" style="color:var(--text-muted);margin-bottom:20px">Resident has been notified</p>
+            <div style="display:flex;gap:10px;justify-content:center">
+              <button onclick="resetForm()" class="btn btn-primary">Add Another</button>
+              <a href="/pages/security-visitors.html" class="btn btn-secondary">View History</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/dashboard-shared.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const user = initPage('security', 'security-add-visitor', 'Add Visitor', 'Log a new visitor entry');
+  if (!user) return;
+  initSocket(user.id, {
+    visitor_decision: (data) => {
+      showToast(`Visitor ${data.status}!`, `${data.visitorName} – Flat ${data.flatNumber}`, data.status === 'approved' ? 'success' : 'error');
+    }
+  });
+});
+
+async function submitVisitor() {
+  const visitorName = document.getElementById('vName').value.trim();
+  const phone = document.getElementById('vPhone').value.trim();
+  const purpose = document.getElementById('vPurpose').value;
+  const flatNumber = document.getElementById('vFlat').value.trim();
+  if (!visitorName || !phone || !purpose || !flatNumber) return showToast('Missing fields', 'Please fill all required fields', 'warning');
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Notifying resident…';
+  try {
+    await api.addVisitor({ visitorName, phone, purpose, flatNumber });
+    document.getElementById('successMsg').textContent = `${visitorName} logged for Flat ${flatNumber}. Resident notified!`;
+    document.getElementById('successCard').style.display = '';
+    showToast('Visitor logged!', 'Resident notified via real-time alert', 'success');
+  } catch (err) { showToast('Error', err.message, 'error'); }
+  finally { btn.disabled = false; btn.innerHTML = '🚪 Log Visitor & Notify Resident'; }
+}
+
+function resetForm() {
+  ['vName','vPhone','vFlat'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('vPurpose').value = '';
+  document.getElementById('successCard').style.display = 'none';
+}
+</script>
+</body>
+</html>

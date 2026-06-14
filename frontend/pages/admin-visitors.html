@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visitor Logs — CommunityHub Admin</title>
+  <link rel="stylesheet" href="/css/main.css" />
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <div id="topbarContainer"></div>
+    <main class="page-content">
+
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+        <div class="stat-card blue animate-in"><div class="stat-header"><div class="stat-icon">👥</div></div><div class="stat-value" id="sTotal">—</div><div class="stat-label">Today's Visitors</div></div>
+        <div class="stat-card green animate-in"><div class="stat-header"><div class="stat-icon">✅</div></div><div class="stat-value" id="sApproved">—</div><div class="stat-label">Approved</div></div>
+        <div class="stat-card red animate-in"><div class="stat-header"><div class="stat-icon">❌</div></div><div class="stat-value" id="sRejected">—</div><div class="stat-label">Rejected</div></div>
+        <div class="stat-card amber animate-in"><div class="stat-header"><div class="stat-icon">⏳</div></div><div class="stat-value" id="sPending">—</div><div class="stat-label">Pending</div></div>
+      </div>
+
+      <div class="card animate-in">
+        <div class="card-header">
+          <div><div class="card-title">All Visitor Logs</div><div class="card-subtitle">Complete visitor access records</div></div>
+        </div>
+        <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap">
+          <div class="search-bar" style="width:220px">
+            <span>🔍</span>
+            <input type="text" id="search" placeholder="Search…" oninput="filterTable()" />
+          </div>
+          <select class="form-control" id="statusF" style="width:130px" onchange="loadVisitors()">
+            <option value="">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <input type="date" class="form-control" id="dateF" style="width:155px" onchange="loadVisitors()" />
+          <input type="text" class="form-control" id="flatF" placeholder="Flat No." style="width:110px" oninput="loadVisitors()" />
+          <button class="btn btn-ghost btn-sm" onclick="clearFilters()">Clear</button>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Visitor Name</th><th>Phone</th><th>Flat</th><th>Purpose</th><th>Added By</th><th>Date & Time</th><th>Status</th></tr>
+            </thead>
+            <tbody id="vTable"><tr><td colspan="7" style="padding:32px;text-align:center;color:var(--text-muted)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <div style="padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+          <span id="pInfo" style="font-size:.82rem;color:var(--text-muted)"></span>
+          <div id="pBtns" style="display:flex;gap:8px"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/dashboard-shared.js"></script>
+<script>
+let allV = [], page = 1;
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const user = initPage('admin', 'admin-visitors', 'Visitor Logs', 'All community visitor records');
+  if (!user) return;
+  await Promise.all([loadStats(), loadVisitors()]);
+});
+
+async function loadStats() {
+  try {
+    const d = await api.getVisitorStats();
+    document.getElementById('sTotal').textContent = d.total;
+    document.getElementById('sApproved').textContent = d.approved;
+    document.getElementById('sRejected').textContent = d.rejected;
+    document.getElementById('sPending').textContent = d.pending;
+  } catch {}
+}
+
+async function loadVisitors() {
+  const p = { page, limit: 20 };
+  const status = document.getElementById('statusF').value;
+  const date = document.getElementById('dateF').value;
+  const flat = document.getElementById('flatF').value.trim();
+  if (status) p.status = status;
+  if (date) p.date = date;
+  if (flat) p.flatNumber = flat;
+  try {
+    const data = await api.getVisitors(p);
+    allV = data.visitors;
+    renderTable(allV);
+    document.getElementById('pInfo').textContent = `Showing ${Math.min((page-1)*20+1, data.total)}–${Math.min(page*20, data.total)} of ${data.total}`;
+    document.getElementById('pBtns').innerHTML = `
+      <button class="btn btn-secondary btn-sm" onclick="changePage(${page-1})" ${page<=1?'disabled':''}>← Prev</button>
+      <button class="btn btn-secondary btn-sm" onclick="changePage(${page+1})" ${page>=data.pages?'disabled':''}>Next →</button>`;
+  } catch (err) { showToast('Error', err.message, 'error'); }
+}
+
+function renderTable(visitors) {
+  const tbody = document.getElementById('vTable');
+  if (!visitors.length) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🚗</div><h4>No visitors found</h4></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = visitors.map(v => `
+    <tr>
+      <td><div style="font-weight:600">${v.visitorName}</div></td>
+      <td style="font-size:.82rem">${v.phone}</td>
+      <td><span class="badge badge-neutral">${v.flatNumber}</span></td>
+      <td style="font-size:.82rem">${v.purpose}</td>
+      <td style="font-size:.78rem;color:var(--text-muted)">${v.addedBy?.name || 'Unknown'}</td>
+      <td style="font-size:.78rem">${formatDateTime(v.createdAt)}</td>
+      <td>${statusBadge(v.status)}</td>
+    </tr>
+  `).join('');
+}
+
+function filterTable() {
+  const q = document.getElementById('search').value.toLowerCase();
+  renderTable(allV.filter(v => v.visitorName.toLowerCase().includes(q) || v.phone.includes(q) || v.flatNumber.toLowerCase().includes(q)));
+}
+
+function clearFilters() {
+  ['statusF','dateF','flatF'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('search').value = '';
+  page = 1; loadVisitors();
+}
+
+function changePage(p) { page = p; loadVisitors(); }
+</script>
+</body>
+</html>

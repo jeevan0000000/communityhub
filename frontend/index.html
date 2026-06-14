@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CommunityHub — Smart Community Operating System</title>
+  <link rel="stylesheet" href="/css/main.css" />
+  <link rel="stylesheet" href="/css/landing.css" />
+</head>
+<body class="landing-body">
+
+<!-- NAV -->
+<nav class="land-nav">
+  <a href="/" class="land-logo">
+    <div class="icon">🏘️</div>
+    <div>
+      <span class="brand">CommunityHub</span>
+      <span class="tagline">Smart Community OS</span>
+    </div>
+  </a>
+  <div class="land-nav-links">
+    <a href="#features" class="btn btn-ghost btn-sm">Features</a>
+    <button onclick="scrollToAuth()" class="btn btn-primary btn-sm">Get Started →</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="land-hero">
+  <div class="hero-left animate-in">
+    <div class="hero-eyebrow"><span class="dot"></span> Now with real-time notifications</div>
+    <h1 class="hero-title">
+      The Operating System<br>for Your <span class="highlight">Smart Community</span>
+    </h1>
+    <p class="hero-desc">
+      Streamline visitor management, maintenance requests, and community communication for modern residential communities. Built for residents, security staff, and administrators.
+    </p>
+    <div class="hero-actions">
+      <button onclick="scrollToAuth()" class="btn btn-primary btn-lg">Start for Free →</button>
+      <button onclick="demoLogin('resident')" class="btn btn-secondary btn-lg">Try Demo</button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="num">500+</div><div class="lbl">Communities</div></div>
+      <div class="hero-stat"><div class="num">50K+</div><div class="lbl">Residents</div></div>
+      <div class="hero-stat"><div class="num">99.9%</div><div class="lbl">Uptime</div></div>
+    </div>
+  </div>
+
+  <!-- AUTH CARD -->
+  <div id="authSection" class="animate-in" style="animation-delay:.15s">
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
+        <button class="auth-tab" onclick="switchAuthTab('register')">Create Account</button>
+        <button class="auth-tab" onclick="switchAuthTab('admin')">🔐 Admin</button>
+      </div>
+
+      <!-- LOGIN PANEL -->
+      <div class="auth-panel active" id="panel-login">
+        <h2>Welcome back</h2>
+        <p class="sub">Sign in to your CommunityHub account</p>
+        <div class="form-group">
+          <label class="form-label">Email address<span>*</span></label>
+          <input type="email" id="loginEmail" class="form-control" placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password<span>*</span></label>
+          <input type="password" id="loginPassword" class="form-control" placeholder="Your password" />
+        </div>
+        <button class="btn btn-primary btn-full" id="loginBtn" onclick="handleLogin()">
+          Sign In
+        </button>
+        <p style="text-align:center;margin-top:16px;font-size:.82rem;color:var(--text-muted)">
+          Don't have an account? <a href="#" onclick="switchAuthTab('register')">Create one</a>
+        </p>
+      </div>
+
+      <!-- REGISTER PANEL -->
+      <div class="auth-panel" id="panel-register">
+        <h2>Create account</h2>
+        <p class="sub">Join your community on CommunityHub</p>
+
+        <div class="role-selector" style="margin-bottom:20px">
+          <button class="role-btn selected" data-role="resident" onclick="selectRegRole('resident')">
+            <span class="role-icon">🏠</span>
+            <span class="role-name">Resident</span>
+          </button>
+          <button class="role-btn" data-role="security" onclick="selectRegRole('security')">
+            <span class="role-icon">🛡️</span>
+            <span class="role-name">Security</span>
+          </button>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Full Name<span>*</span></label>
+          <input type="text" id="regName" class="form-control" placeholder="John Doe" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email address<span>*</span></label>
+          <div class="input-group">
+            <input type="email" id="regEmail" class="form-control" placeholder="you@example.com" />
+            <button class="btn btn-secondary" id="sendOtpBtn" onclick="sendOTP()" style="white-space:nowrap">Send OTP</button>
+          </div>
+        </div>
+
+        <!-- OTP section -->
+        <div class="otp-section form-group" id="otpSection">
+          <label class="form-label">Enter OTP<span>*</span></label>
+          <input type="text" id="regOtp" class="form-control" placeholder="6-digit OTP" maxlength="6" style="letter-spacing:8px;font-size:1.1rem;font-weight:700;text-align:center" />
+          <p style="font-size:.75rem;color:var(--success);margin-top:4px">✅ OTP sent to your email</p>
+        </div>
+
+        <!-- Resident fields -->
+        <div id="residentFields">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="form-group">
+              <label class="form-label">Apartment ID<span>*</span></label>
+              <input type="text" id="apartmentId" class="form-control" placeholder="APT-101" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Flat Number<span>*</span></label>
+              <input type="text" id="flatNumber" class="form-control" placeholder="A-201" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Security fields -->
+        <div id="securityFields" style="display:none">
+          <div class="form-group">
+            <label class="form-label">Security ID<span>*</span></label>
+            <input type="text" id="securityId" class="form-control" placeholder="SEC-001" />
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="form-group">
+            <label class="form-label">Password<span>*</span></label>
+            <input type="password" id="regPassword" class="form-control" placeholder="Min 6 chars" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm Password<span>*</span></label>
+            <input type="password" id="regConfirm" class="form-control" placeholder="Repeat password" />
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-full" id="registerBtn" onclick="handleRegister()">
+          Create Account
+        </button>
+        <p style="text-align:center;margin-top:16px;font-size:.82rem;color:var(--text-muted)">
+          Already have an account? <a href="#" onclick="switchAuthTab('login')">Sign in</a>
+        </p>
+      </div>
+
+      <!-- ADMIN PANEL -->
+      <div class="auth-panel" id="panel-admin">
+        <h2>Admin Access</h2>
+        <p class="sub">Restricted to system administrators only</p>
+        <div style="background:var(--warning-bg);border:1px solid #fcd34d;border-radius:var(--radius);padding:12px 14px;margin-bottom:20px;display:flex;gap:8px;align-items:flex-start">
+          <span>⚠️</span>
+          <p style="font-size:.82rem;color:var(--warning);margin:0">Admin accounts are pre-provisioned. Contact your system administrator if you need access.</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Admin Email<span>*</span></label>
+          <input type="email" id="adminEmail" class="form-control" placeholder="admin@communityhub.com" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password<span>*</span></label>
+          <input type="password" id="adminPassword" class="form-control" placeholder="Admin password" />
+        </div>
+        <button class="btn btn-primary btn-full" onclick="handleAdminLogin()">Sign In as Admin</button>
+      </div>
+    </div>
+
+    <!-- Demo hint -->
+    <div style="text-align:center;margin-top:14px">
+      <p style="font-size:.75rem;color:var(--text-muted)">
+        Quick demo:
+        <button onclick="demoLogin('resident')" style="border:none;background:none;color:var(--primary);cursor:pointer;font-size:.75rem;font-weight:600">Resident</button> ·
+        <button onclick="demoLogin('security')" style="border:none;background:none;color:var(--primary);cursor:pointer;font-size:.75rem;font-weight:600">Security</button> ·
+        <button onclick="demoLogin('admin')" style="border:none;background:none;color:var(--primary);cursor:pointer;font-size:.75rem;font-weight:600">Admin</button>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features" class="features-strip">
+  <div style="text-align:center;max-width:600px;margin:0 auto 48px">
+    <h2>Everything your community needs</h2>
+    <p style="font-size:1rem;color:var(--text-secondary);margin-top:8px">One platform to manage visitors, complaints, maintenance, and more.</p>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#eff6ff">🚗</div>
+      <h3>Smart Visitor Management</h3>
+      <p>Security adds visitors, residents get real-time approval requests, and entry logs are maintained automatically.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#ecfdf5">🔧</div>
+      <h3>Maintenance & Billing</h3>
+      <p>Track monthly maintenance bills, simulate payments, generate receipts, and view full payment history.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#fef2f2">📋</div>
+      <h3>Complaint Management</h3>
+      <p>Residents raise complaints with category and priority. Admins assign, track, and resolve them in real-time.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#fffbeb">🔔</div>
+      <h3>Real-Time Notifications</h3>
+      <p>Socket.IO powered live updates. Visitors at gate trigger instant resident notifications with approve/reject.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#f5f3ff">📊</div>
+      <h3>Admin Analytics</h3>
+      <p>Comprehensive dashboards with visitor trends, complaint categories, payment summaries, and resident stats.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#ecfeff">🔐</div>
+      <h3>Role-Based Access</h3>
+      <p>Residents, Security, and Admin each have tailored dashboards with JWT-secured, role-controlled access.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SCRIPTS -->
+<script src="/js/api.js"></script>
+<script>
+  let selectedRegRole = 'resident';
+
+  function scrollToAuth() {
+    document.getElementById('authSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function switchAuthTab(tab) {
+    document.querySelectorAll('.auth-tab').forEach((t, i) => {
+      t.classList.toggle('active', ['login','register','admin'][i] === tab);
+    });
+    document.querySelectorAll('.auth-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(`panel-${tab}`).classList.add('active');
+  }
+
+  function selectRegRole(role) {
+    selectedRegRole = role;
+    document.querySelectorAll('.role-btn').forEach(b => b.classList.toggle('selected', b.dataset.role === role));
+    document.getElementById('residentFields').style.display = role === 'resident' ? '' : 'none';
+    document.getElementById('securityFields').style.display = role === 'security' ? '' : 'none';
+  }
+
+  async function sendOTP() {
+    const email = document.getElementById('regEmail').value.trim();
+    const name = document.getElementById('regName').value.trim();
+    if (!email || !name) return showToast('Missing fields', 'Enter your name and email first', 'warning');
+    const btn = document.getElementById('sendOtpBtn');
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      await api.sendOTP(email, name);
+      document.getElementById('otpSection').classList.add('show');
+      showToast('OTP Sent!', 'Check your email for the 6-digit code', 'success');
+      btn.textContent = 'Resend';
+    } catch (err) {
+      showToast('Failed', err.message, 'error');
+      btn.textContent = 'Send OTP';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function handleRegister() {
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const otp = document.getElementById('regOtp').value.trim();
+    const password = document.getElementById('regPassword').value;
+    const confirm = document.getElementById('regConfirm').value;
+
+    if (!name || !email || !otp || !password) return showToast('Missing fields', 'Fill all required fields', 'warning');
+    if (password !== confirm) return showToast('Password mismatch', 'Passwords do not match', 'error');
+    if (password.length < 6) return showToast('Weak password', 'Minimum 6 characters', 'warning');
+
+    const btn = document.getElementById('registerBtn');
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Creating…';
+
+    try {
+      let data;
+      if (selectedRegRole === 'resident') {
+        const apartmentId = document.getElementById('apartmentId').value.trim();
+        const flatNumber = document.getElementById('flatNumber').value.trim();
+        if (!apartmentId || !flatNumber) throw new Error('Apartment ID and Flat Number required');
+        data = await api.registerResident({ name, email, password, apartmentId, flatNumber, otp });
+      } else {
+        const securityId = document.getElementById('securityId').value.trim();
+        if (!securityId) throw new Error('Security ID required');
+        data = await api.registerSecurity({ name, email, password, securityId, otp });
+      }
+      api.setToken(data.token);
+      setUser(data.user);
+      showToast('Account Created!', 'Redirecting to your dashboard…', 'success');
+      setTimeout(() => redirectByRole(data.user.role), 1200);
+    } catch (err) {
+      showToast('Registration failed', err.message, 'error');
+      btn.disabled = false; btn.textContent = 'Create Account';
+    }
+  }
+
+  async function handleLogin() {
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    if (!email || !password) return showToast('Missing fields', 'Enter email and password', 'warning');
+    const btn = document.getElementById('loginBtn');
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Signing in…';
+    try {
+      const data = await api.login(email, password);
+      api.setToken(data.token);
+      setUser(data.user);
+      showToast('Welcome back!', `Hello, ${data.user.name}`, 'success');
+      setTimeout(() => redirectByRole(data.user.role), 800);
+    } catch (err) {
+      showToast('Login failed', err.message, 'error');
+      btn.disabled = false; btn.textContent = 'Sign In';
+    }
+  }
+
+  async function handleAdminLogin() {
+    const email = document.getElementById('adminEmail').value.trim();
+    const password = document.getElementById('adminPassword').value;
+    if (!email || !password) return showToast('Missing fields', '', 'warning');
+    try {
+      const data = await api.login(email, password);
+      if (data.user.role !== 'admin') throw new Error('Not an admin account');
+      api.setToken(data.token); setUser(data.user);
+      setTimeout(() => redirectByRole('admin'), 800);
+    } catch (err) {
+      showToast('Admin login failed', err.message, 'error');
+    }
+  }
+
+  function redirectByRole(role) {
+    const map = { resident: '/pages/resident-dashboard.html', security: '/pages/security-dashboard.html', admin: '/pages/admin-dashboard.html' };
+    window.location.href = map[role] || '/index.html';
+  }
+
+  // Demo quick-login (creates demo data in memory for UI preview)
+  async function demoLogin(role) {
+    const creds = {
+      resident: { email: 'resident@demo.com', password: 'demo123' },
+      security: { email: 'security@demo.com', password: 'demo123' },
+      admin: { email: 'admin@communityhub.com', password: 'Admin@123456' }
+    };
+    const c = creds[role];
+    document.getElementById('loginEmail').value = c.email;
+    document.getElementById('loginPassword').value = c.password;
+    switchAuthTab('login');
+    scrollToAuth();
+    showToast('Demo credentials filled!', 'Click Sign In to continue', 'info');
+  }
+
+  // Show toast fn (replicated here since ui.js not loaded on landing)
+  function showToast(title, message, type = 'info', duration = 4000) {
+    let container = document.querySelector('.toast-container');
+    if (!container) {
+      container = document.createElement('div');
+      container.className = 'toast-container';
+      document.body.appendChild(container);
+    }
+    const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `<span class="toast-icon">${icons[type]}</span><div class="flex-1"><div class="toast-title">${title}</div>${message ? `<div class="toast-msg">${message}</div>` : ''}</div><span class="toast-close" onclick="this.closest('.toast').remove()">✕</span>`;
+    container.appendChild(toast);
+    requestAnimationFrame(() => setTimeout(() => toast.classList.add('show'), 10));
+    setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); }, duration);
+  }
+
+  // Redirect if already logged in
+  (function() {
+    const user = getUser();
+    const token = localStorage.getItem('ch_token');
+    if (user && token) redirectByRole(user.role);
+  })();
+</script>
+</body>
+</html>

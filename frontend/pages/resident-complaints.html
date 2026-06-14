@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Complaints — CommunityHub</title>
+  <link rel="stylesheet" href="/css/main.css" />
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <div id="topbarContainer"></div>
+    <main class="page-content">
+
+      <!-- Stats row -->
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+        <div class="stat-card red animate-in"><div class="stat-header"><div class="stat-icon">🔴</div></div><div class="stat-value" id="sOpen">—</div><div class="stat-label">Open</div></div>
+        <div class="stat-card amber animate-in"><div class="stat-header"><div class="stat-icon">🟡</div></div><div class="stat-value" id="sAssigned">—</div><div class="stat-label">Assigned</div></div>
+        <div class="stat-card blue animate-in"><div class="stat-header"><div class="stat-icon">🔵</div></div><div class="stat-value" id="sProgress">—</div><div class="stat-label">In Progress</div></div>
+        <div class="stat-card green animate-in"><div class="stat-header"><div class="stat-icon">🟢</div></div><div class="stat-value" id="sResolved">—</div><div class="stat-label">Resolved</div></div>
+      </div>
+
+      <div class="card animate-in">
+        <div class="card-header">
+          <div><div class="card-title">My Complaints</div><div class="card-subtitle">Community issue tracker</div></div>
+          <button class="btn btn-primary" onclick="openModal('raiseModal')">+ Raise Complaint</button>
+        </div>
+        <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap">
+          <select class="form-control" id="statusFilter" style="width:140px" onchange="loadComplaints()">
+            <option value="">All Status</option>
+            <option value="open">Open</option>
+            <option value="assigned">Assigned</option>
+            <option value="in_progress">In Progress</option>
+            <option value="resolved">Resolved</option>
+          </select>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Title</th><th>Category</th><th>Priority</th><th>Status</th><th>Date</th><th>Admin Notes</th></tr>
+            </thead>
+            <tbody id="complaintsTable"><tr><td colspan="6" style="padding:32px;text-align:center;color:var(--text-muted)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- RAISE COMPLAINT MODAL -->
+<div class="modal-overlay" id="raiseModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Raise a Complaint</div>
+        <p style="font-size:.8rem;color:var(--text-muted);margin-top:2px">Report an issue to the admin</p>
+      </div>
+      <button class="modal-close" data-modal-close="raiseModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Title<span>*</span></label>
+        <input type="text" id="cTitle" class="form-control" placeholder="e.g. Leaking pipe in hallway" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group">
+          <label class="form-label">Category<span>*</span></label>
+          <select id="cCategory" class="form-control">
+            <option value="">Select category</option>
+            <option value="plumbing">Plumbing</option>
+            <option value="electrical">Electrical</option>
+            <option value="security">Security</option>
+            <option value="cleanliness">Cleanliness</option>
+            <option value="noise">Noise</option>
+            <option value="parking">Parking</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <select id="cPriority" class="form-control">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description<span>*</span></label>
+        <textarea id="cDescription" class="form-control" rows="4" placeholder="Describe the issue in detail…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-modal-close="raiseModal">Cancel</button>
+      <button class="btn btn-primary" id="submitComplaintBtn" onclick="submitComplaint()">Submit Complaint</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/dashboard-shared.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const user = initPage('resident', 'resident-complaints', 'Complaints', 'Track your community issues');
+  if (!user) return;
+  await Promise.all([loadStats(), loadComplaints()]);
+});
+
+async function loadStats() {
+  try {
+    const d = await api.getComplaintStats();
+    document.getElementById('sOpen').textContent = d.open;
+    document.getElementById('sAssigned').textContent = d.assigned;
+    document.getElementById('sProgress').textContent = d.in_progress;
+    document.getElementById('sResolved').textContent = d.resolved;
+  } catch {}
+}
+
+async function loadComplaints() {
+  const status = document.getElementById('statusFilter').value;
+  const params = {};
+  if (status) params.status = status;
+  try {
+    const { complaints } = await api.getComplaints(params);
+    const tbody = document.getElementById('complaintsTable');
+    if (!complaints.length) {
+      tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📋</div><h4>No complaints yet</h4><p>Raise a complaint to get started</p></div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = complaints.map(c => `
+      <tr>
+        <td><div style="font-weight:600">${c.title}</div></td>
+        <td><span class="badge badge-neutral">${c.category}</span></td>
+        <td>${priorityBadge(c.priority)}</td>
+        <td>${statusBadge(c.status)}</td>
+        <td style="font-size:.82rem">${formatDate(c.createdAt)}</td>
+        <td style="font-size:.78rem;color:var(--text-muted)">${c.adminNotes || '—'}</td>
+      </tr>
+    `).join('');
+  } catch (err) { showToast('Error', err.message, 'error'); }
+}
+
+async function submitComplaint() {
+  const title = document.getElementById('cTitle').value.trim();
+  const category = document.getElementById('cCategory').value;
+  const description = document.getElementById('cDescription').value.trim();
+  const priority = document.getElementById('cPriority').value;
+  if (!title || !category || !description) return showToast('Missing fields', 'Fill all required fields', 'warning');
+  const btn = document.getElementById('submitComplaintBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Submitting…';
+  try {
+    await api.createComplaint({ title, category, description, priority });
+    closeModal('raiseModal');
+    showToast('Complaint raised!', 'Admin has been notified', 'success');
+    document.getElementById('cTitle').value = '';
+    document.getElementById('cCategory').value = '';
+    document.getElementById('cDescription').value = '';
+    await Promise.all([loadStats(), loadComplaints()]);
+  } catch (err) { showToast('Error', err.message, 'error'); }
+  finally { btn.disabled = false; btn.textContent = 'Submit Complaint'; }
+}
+</script>
+</body>
+</html>

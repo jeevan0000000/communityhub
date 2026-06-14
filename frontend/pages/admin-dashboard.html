@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — CommunityHub</title>
+  <link rel="stylesheet" href="/css/main.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.socket.io/4.6.2/socket.io.min.js"></script>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <div id="topbarContainer"></div>
+    <main class="page-content">
+
+      <div class="stats-grid">
+        <div class="stat-card blue animate-in"><div class="stat-header"><div class="stat-icon">👥</div><span class="stat-trend neutral">Active</span></div><div class="stat-value" id="sTotalResidents">—</div><div class="stat-label">Total Residents</div></div>
+        <div class="stat-card cyan animate-in"><div class="stat-header"><div class="stat-icon">🚗</div><span class="stat-trend neutral">Today</span></div><div class="stat-value" id="sTodayVisitors">—</div><div class="stat-label">Today's Visitors</div></div>
+        <div class="stat-card red animate-in"><div class="stat-header"><div class="stat-icon">📋</div></div><div class="stat-value" id="sOpenComplaints">—</div><div class="stat-label">Open Complaints</div></div>
+        <div class="stat-card green animate-in"><div class="stat-header"><div class="stat-icon">💰</div><span class="stat-trend up">This month</span></div><div class="stat-value" id="sRevenue">—</div><div class="stat-label">Monthly Revenue</div></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:20px;margin-bottom:20px">
+        <!-- Visitor Trend Chart -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div><div class="card-title">Visitor Trend</div><div class="card-subtitle">Last 7 days</div></div>
+          </div>
+          <div class="card-body">
+            <div class="chart-container" style="height:220px"><canvas id="visitorChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Complaints by category -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div><div class="card-title">Complaints by Category</div></div>
+          </div>
+          <div class="card-body">
+            <div class="chart-container" style="height:220px"><canvas id="complaintChart"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <!-- Recent Complaints -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div><div class="card-title">Recent Complaints</div></div>
+            <a href="/pages/admin-complaints.html" class="btn btn-ghost btn-sm">Manage →</a>
+          </div>
+          <div id="recentComplaints"><div style="padding:24px;text-align:center;color:var(--text-muted)">Loading…</div></div>
+        </div>
+
+        <!-- Recent Visitors -->
+        <div class="card animate-in">
+          <div class="card-header">
+            <div><div class="card-title">Recent Visitors</div></div>
+            <a href="/pages/admin-visitors.html" class="btn btn-ghost btn-sm">All logs →</a>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead><tr><th>Visitor</th><th>Flat</th><th>Status</th></tr></thead>
+              <tbody id="recentVisitors"><tr><td colspan="3" style="padding:24px;text-align:center;color:var(--text-muted)">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/dashboard-shared.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const user = initPage('admin', 'admin-dashboard', 'Admin Dashboard', 'CommunityHub Overview');
+  if (!user) return;
+  await loadAll();
+  initSocket(user.id, {
+    new_complaint: () => loadAll()
+  });
+});
+
+async function loadAll() {
+  try {
+    const [stats, visitors, complaints] = await Promise.all([
+      api.getAdminStats(),
+      api.getVisitors({ limit: 5 }),
+      api.getComplaints({ limit: 5 })
+    ]);
+
+    // Stats cards
+    document.getElementById('sTotalResidents').textContent = stats.stats.totalResidents;
+    document.getElementById('sTodayVisitors').textContent = stats.stats.todayVisitors;
+    document.getElementById('sOpenComplaints').textContent = stats.stats.openComplaints;
+    document.getElementById('sRevenue').textContent = formatCurrency(stats.stats.monthlyRevenue);
+
+    // Visitor trend chart
+    const vt = stats.visitorTrend;
+    new Chart(document.getElementById('visitorChart'), {
+      type: 'bar',
+      data: {
+        labels: vt.map(d => d.date),
+        datasets: [{
+          label: 'Visitors',
+          data: vt.map(d => d.count),
+          backgroundColor: 'rgba(59,130,246,.15)',
+          borderColor: 'rgba(59,130,246,.8)',
+          borderWidth: 2,
+          borderRadius: 6,
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } } }
+    });
+
+    // Complaint category chart
+    const cc = stats.complaintByCategory;
+    new Chart(document.getElementById('complaintChart'), {
+      type: 'doughnut',
+      data: {
+        labels: cc.map(c => c._id),
+        datasets: [{
+          data: cc.map(c => c.count),
+          backgroundColor: ['#3b82f6','#06b6d4','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899'],
+          borderWidth: 2, borderColor: '#fff'
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12 } } } }
+    });
+
+    // Recent visitors
+    const tbody = document.getElementById('recentVisitors');
+    tbody.innerHTML = !visitors.visitors.length ? '<tr><td colspan="3"><div class="empty-state" style="padding:20px"><p>No visitors today</p></div></td></tr>'
+      : visitors.visitors.map(v => `<tr><td><div style="font-weight:600;font-size:.875rem">${v.visitorName}</div><div style="font-size:.72rem;color:var(--text-muted)">${timeAgo(v.createdAt)}</div></td><td><span class="badge badge-neutral">${v.flatNumber}</span></td><td>${statusBadge(v.status)}</td></tr>`).join('');
+
+    // Recent complaints
+    document.getElementById('recentComplaints').innerHTML = !complaints.complaints.length
+      ? '<div class="empty-state" style="padding:20px"><p>No complaints</p></div>'
+      : complaints.complaints.map(c => `
+        <div style="padding:12px 20px;border-bottom:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <div>
+            <div style="font-size:.875rem;font-weight:600">${c.title}</div>
+            <div style="font-size:.72rem;color:var(--text-muted)">${c.raisedBy?.name || 'Unknown'} · ${c.category}</div>
+          </div>
+          ${statusBadge(c.status)}
+        </div>
+      `).join('');
+  } catch (err) { showToast('Error loading dashboard', err.message, 'error'); }
+}
+</script>
+</body>
+</html>
