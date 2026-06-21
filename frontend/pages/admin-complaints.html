@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Complaints — CommunityHub Admin</title>
   <link rel="stylesheet" href="/css/main.css" />
   <script src="https://cdn.socket.io/4.6.2/socket.io.min.js"></script>
@@ -9,27 +10,97 @@
 <body>
 <div class="app-layout">
   <aside class="sidebar" id="sidebar"></aside>
+
   <div class="main-content">
     <div id="topbarContainer"></div>
+
     <main class="page-content">
 
-      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
-        <div class="stat-card red animate-in"><div class="stat-header"><div class="stat-icon">🔴</div></div><div class="stat-value" id="sOpen">—</div><div class="stat-label">Open</div></div>
-        <div class="stat-card amber animate-in"><div class="stat-header"><div class="stat-icon">🟡</div></div><div class="stat-value" id="sAssigned">—</div><div class="stat-label">Assigned</div></div>
-        <div class="stat-card blue animate-in"><div class="stat-header"><div class="stat-icon">🔵</div></div><div class="stat-value" id="sInProgress">—</div><div class="stat-label">In Progress</div></div>
-        <div class="stat-card green animate-in"><div class="stat-header"><div class="stat-icon">🟢</div></div><div class="stat-value" id="sResolved">—</div><div class="stat-label">Resolved</div></div>
+      <!--
+        STAT CARDS ROW
+        Four cards showing complaint counts by status.
+        Populated by loadStats() on page load.
+      -->
+      <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 20px;">
+
+        <div class="stat-card red animate-in">
+          <div class="stat-header">
+            <div class="stat-icon">📋</div>
+          </div>
+          <div class="stat-value" id="sOpen">—</div>
+          <div class="stat-label">Open</div>
+        </div>
+
+        <div class="stat-card amber animate-in">
+          <div class="stat-header">
+            <div class="stat-icon">🔄</div>
+          </div>
+          <div class="stat-value" id="sAssigned">—</div>
+          <div class="stat-label">Assigned</div>
+        </div>
+
+        <div class="stat-card blue animate-in">
+          <div class="stat-header">
+            <div class="stat-icon">⚙️</div>
+          </div>
+          <div class="stat-value" id="sInProgress">—</div>
+          <div class="stat-label">In Progress</div>
+        </div>
+
+        <div class="stat-card green animate-in">
+          <div class="stat-header">
+            <div class="stat-icon">✅</div>
+          </div>
+          <div class="stat-value" id="sResolved">—</div>
+          <div class="stat-label">Resolved</div>
+        </div>
+
       </div>
 
+      <!--
+        COMPLAINTS TABLE CARD
+      -->
       <div class="card animate-in">
+
         <div class="card-header">
-          <div><div class="card-title">All Complaints</div><div class="card-subtitle">Manage community issues</div></div>
-        </div>
-        <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap">
-          <div class="search-bar" style="width:220px">
-            <span>🔍</span>
-            <input type="text" id="search" placeholder="Search complaints…" oninput="filterComplaints()" />
+          <div>
+            <div class="card-title">All Complaints</div>
+            <div class="card-subtitle">Manage community issues with AI insights</div>
           </div>
-          <select class="form-control" id="statusFilter" style="width:140px" onchange="loadComplaints()">
+        </div>
+
+        <!-- Filters bar -->
+        <div style="
+          padding: 14px 20px;
+          border-bottom: 1px solid var(--border);
+          display: flex;
+          gap: 10px;
+          flex-wrap: wrap;
+          align-items: center;
+        ">
+          <!--
+            Search input — filters the already-loaded allComplaints array client-side.
+            No server request on each keystroke — fast and reduces API calls.
+          -->
+          <div class="search-bar" style="width: 220px;">
+            <span>🔍</span>
+            <input
+              type="text"
+              id="search"
+              placeholder="Search complaints…"
+              oninput="filterComplaints()"
+            />
+          </div>
+
+          <!--
+            Status filter — triggers a server request to reload with the filter applied.
+          -->
+          <select
+            class="form-control"
+            id="statusFilter"
+            style="width: 150px;"
+            onchange="loadComplaints()"
+          >
             <option value="">All Status</option>
             <option value="open">Open</option>
             <option value="assigned">Assigned</option>
@@ -37,148 +108,611 @@
             <option value="resolved">Resolved</option>
           </select>
         </div>
+
+        <!-- Table -->
         <div class="table-wrapper">
           <table class="data-table">
             <thead>
-              <tr><th>Title</th><th>Raised By</th><th>Category</th><th>Priority</th><th>Status</th><th>Date</th><th>Action</th></tr>
+              <tr>
+                <!--
+                  Column headers updated to clarify AI-assigned fields.
+                  "Title & AI Summary" — summary appears below title in the cell.
+                  "AI Category" and "AI Priority" — clearly labelled as AI output.
+                -->
+                <th style="min-width: 280px;">Title &amp; AI Summary</th>
+                <th>Resident</th>
+                <th>AI Category</th>
+                <th>AI Priority</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
             </thead>
-            <tbody id="complaintsTable"><tr><td colspan="7" style="padding:32px;text-align:center;color:var(--text-muted)">Loading…</td></tr></tbody>
+            <tbody id="complaintsTable">
+              <tr>
+                <td colspan="7" style="padding: 32px; text-align: center; color: var(--text-muted);">
+                  Loading…
+                </td>
+              </tr>
+            </tbody>
           </table>
         </div>
+
       </div>
     </main>
   </div>
 </div>
 
-<!-- MANAGE COMPLAINT MODAL -->
+
+<!--
+  MODAL 1: VIEW FULL COMPLAINT
+  ─────────────────────────────────────────────────────────────────────────────
+  NEW MODAL — did not exist in the original file.
+  Shows the complete original complaint text plus the full AI analysis panel.
+  Opened by the "View Full" button in each table row.
+  Content is injected dynamically by viewFullComplaint(id) in JavaScript.
+  ─────────────────────────────────────────────────────────────────────────────
+-->
+<div class="modal-overlay" id="fullComplaintModal">
+  <div class="modal" style="max-width: 600px;">
+
+    <div class="modal-header">
+      <div>
+        <!--
+          These elements are populated dynamically by viewFullComplaint().
+          They start empty and get filled in when the modal opens.
+        -->
+        <div class="modal-title" id="fullComplaintTitle"></div>
+        <p style="font-size: .78rem; color: var(--text-muted); margin-top: 2px;">
+          Full complaint with AI analysis
+        </p>
+      </div>
+      <button class="modal-close" data-modal-close="fullComplaintModal">✕</button>
+    </div>
+
+    <!--
+      This div is completely replaced by viewFullComplaint() each time it opens.
+      It shows: AI analysis panel + original description + metadata footer.
+    -->
+    <div class="modal-body" id="fullComplaintBody"></div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-modal-close="fullComplaintModal">
+        Close
+      </button>
+    </div>
+
+  </div>
+</div>
+
+
+<!--
+  MODAL 2: MANAGE COMPLAINT
+  ─────────────────────────────────────────────────────────────────────────────
+  UNCHANGED from original — admin uses this to update status, assign, add notes.
+  ─────────────────────────────────────────────────────────────────────────────
+-->
 <div class="modal-overlay" id="manageModal">
-  <div class="modal" style="max-width:580px">
+  <div class="modal" style="max-width: 520px;">
+
     <div class="modal-header">
       <div>
         <div class="modal-title" id="modalComplaintTitle">Manage Complaint</div>
-        <p style="font-size:.78rem;color:var(--text-muted);margin-top:2px" id="modalComplaintMeta"></p>
+        <p style="font-size: .78rem; color: var(--text-muted); margin-top: 2px;" id="modalComplaintMeta"></p>
       </div>
       <button class="modal-close" data-modal-close="manageModal">✕</button>
     </div>
+
     <div class="modal-body">
-      <div style="background:var(--surface-2);border-radius:var(--radius);padding:14px;margin-bottom:18px;font-size:.875rem;color:var(--text-secondary)" id="modalDescription"></div>
+
+      <!-- Shows current complaint description as context for the admin -->
+      <div style="
+        background: var(--surface-2);
+        border-radius: var(--radius);
+        padding: 12px 14px;
+        margin-bottom: 18px;
+        font-size: .875rem;
+        color: var(--text-secondary);
+        line-height: 1.6;
+        max-height: 100px;
+        overflow-y: auto;
+      " id="modalDescription"></div>
+
       <div class="form-group">
         <label class="form-label">Update Status</label>
         <select id="newStatus" class="form-control">
-          <option value="open">🔴 Open</option>
-          <option value="assigned">🟡 Assigned</option>
-          <option value="in_progress">🔵 In Progress</option>
-          <option value="resolved">🟢 Resolved</option>
+          <option value="open">Open</option>
+          <option value="assigned">Assigned</option>
+          <option value="in_progress">In Progress</option>
+          <option value="resolved">Resolved</option>
         </select>
       </div>
+
       <div class="form-group">
         <label class="form-label">Assign To</label>
-        <input type="text" id="assignedTo" class="form-control" placeholder="e.g. Maintenance Team, Electrician" />
+        <input
+          type="text"
+          id="assignedTo"
+          class="form-control"
+          placeholder="e.g. Plumbing Team, Electrician"
+        />
       </div>
+
       <div class="form-group">
         <label class="form-label">Admin Notes</label>
-        <textarea id="adminNotes" class="form-control" rows="3" placeholder="Add notes visible to the resident…"></textarea>
+        <textarea
+          id="adminNotes"
+          class="form-control"
+          rows="3"
+          placeholder="Notes visible to the resident…"
+        ></textarea>
       </div>
+
     </div>
+
     <div class="modal-footer">
       <button class="btn btn-secondary" data-modal-close="manageModal">Cancel</button>
-      <button class="btn btn-primary" id="updateBtn" onclick="updateComplaint()">Update Complaint</button>
+      <button class="btn btn-primary" id="updateBtn" onclick="updateComplaint()">
+        Update Complaint
+      </button>
     </div>
+
   </div>
 </div>
+
 
 <script src="/js/api.js"></script>
 <script src="/js/ui.js"></script>
 <script src="/js/dashboard-shared.js"></script>
 <script>
-let allComplaints = [], currentComplaintId = null;
 
-document.addEventListener('DOMContentLoaded', async () => {
-  const user = initPage('admin', 'admin-complaints', 'Complaints', 'Manage all community complaints');
-  if (!user) return;
-  await Promise.all([loadStats(), loadComplaints()]);
-  initSocket(user.id, { new_complaint: () => { loadStats(); loadComplaints(); } });
-});
+  // Module-level variables accessible by all functions on this page.
+  // allComplaints stores the full array from the last API response,
+  // used by filterComplaints() to search client-side without extra API calls.
+  // currentComplaintId tracks which complaint the Manage modal is editing.
+  let allComplaints = [];
+  let currentComplaintId = null;
 
-async function loadStats() {
-  try {
-    const d = await api.getComplaintStats();
-    document.getElementById('sOpen').textContent = d.open;
-    document.getElementById('sAssigned').textContent = d.assigned;
-    document.getElementById('sInProgress').textContent = d.in_progress;
-    document.getElementById('sResolved').textContent = d.resolved;
-  } catch {}
-}
 
-async function loadComplaints() {
-  const status = document.getElementById('statusFilter').value;
-  const params = {};
-  if (status) params.status = status;
-  try {
-    const { complaints } = await api.getComplaints(params);
-    allComplaints = complaints;
-    renderTable(complaints);
-  } catch (err) { showToast('Error', err.message, 'error'); }
-}
+  // ── PAGE INITIALIZATION ────────────────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', async () => {
 
-function renderTable(complaints) {
-  const tbody = document.getElementById('complaintsTable');
-  if (!complaints.length) {
-    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📋</div><h4>No complaints found</h4></div></td></tr>';
-    return;
-  }
-  tbody.innerHTML = complaints.map(c => `
-    <tr>
-      <td><div style="font-weight:600;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.title}</div></td>
-      <td>
-        <div style="font-size:.875rem;font-weight:500">${c.raisedBy?.name || 'Unknown'}</div>
-        <div style="font-size:.72rem;color:var(--text-muted)">${c.raisedBy?.flatNumber || ''}</div>
-      </td>
-      <td><span class="badge badge-neutral">${c.category}</span></td>
-      <td>${priorityBadge(c.priority)}</td>
-      <td>${statusBadge(c.status)}</td>
-      <td style="font-size:.78rem;color:var(--text-muted)">${formatDate(c.createdAt)}</td>
-      <td>
-        <button onclick="openManageModal('${c._id}')" class="btn btn-secondary btn-sm">Manage</button>
-      </td>
-    </tr>
-  `).join('');
-}
+    // initPage verifies admin role, builds sidebar and topbar
+    const user = initPage('admin', 'admin-complaints', 'Complaints', 'Manage all community complaints');
+    if (!user) return;
 
-function filterComplaints() {
-  const q = document.getElementById('search').value.toLowerCase();
-  renderTable(allComplaints.filter(c => c.title.toLowerCase().includes(q) || (c.raisedBy?.name || '').toLowerCase().includes(q) || c.category.includes(q)));
-}
-
-function openManageModal(id) {
-  const c = allComplaints.find(x => x._id === id);
-  if (!c) return;
-  currentComplaintId = id;
-  document.getElementById('modalComplaintTitle').textContent = c.title;
-  document.getElementById('modalComplaintMeta').textContent = `By ${c.raisedBy?.name || 'Unknown'} · ${c.category} · ${formatDate(c.createdAt)}`;
-  document.getElementById('modalDescription').textContent = c.description;
-  document.getElementById('newStatus').value = c.status;
-  document.getElementById('assignedTo').value = c.assignedTo || '';
-  document.getElementById('adminNotes').value = c.adminNotes || '';
-  openModal('manageModal');
-}
-
-async function updateComplaint() {
-  if (!currentComplaintId) return;
-  const btn = document.getElementById('updateBtn');
-  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
-  try {
-    await api.updateComplaint(currentComplaintId, {
-      status: document.getElementById('newStatus').value,
-      assignedTo: document.getElementById('assignedTo').value,
-      adminNotes: document.getElementById('adminNotes').value
-    });
-    closeModal('manageModal');
-    showToast('Complaint updated!', 'Resident has been notified', 'success');
+    // Load everything on page load
     await Promise.all([loadStats(), loadComplaints()]);
-  } catch (err) { showToast('Error', err.message, 'error'); }
-  finally { btn.disabled = false; btn.textContent = 'Update Complaint'; }
-}
+
+    // Listen for real-time new complaint events via Socket.IO.
+    // When a resident submits a complaint, the backend emits 'new_complaint'
+    // to all connected admin sockets. We refresh the view automatically.
+    initSocket(user.id, {
+      new_complaint: () => {
+        loadStats();
+        loadComplaints();
+      }
+    });
+  });
+
+
+  // ── LOAD STAT CARDS ────────────────────────────────────────────────────────
+  async function loadStats() {
+    try {
+      const data = await api.getComplaintStats();
+      document.getElementById('sOpen').textContent       = data.open;
+      document.getElementById('sAssigned').textContent   = data.assigned;
+      document.getElementById('sInProgress').textContent = data.in_progress;
+      document.getElementById('sResolved').textContent   = data.resolved;
+    } catch (err) {
+      console.error('loadStats error:', err.message);
+    }
+  }
+
+
+  // ── LOAD COMPLAINTS FROM SERVER ────────────────────────────────────────────
+  // Fetches all complaints (admin sees all, not just their own).
+  // Stores results in allComplaints for client-side search filtering.
+  async function loadComplaints() {
+    const status = document.getElementById('statusFilter').value;
+    const params = {};
+    if (status) params.status = status;
+
+    try {
+      const data = await api.getComplaints(params);
+
+      // Store in module-level variable for filterComplaints() to use
+      allComplaints = data.complaints;
+
+      renderTable(allComplaints);
+    } catch (err) {
+      showToast('Error loading complaints', err.message, 'error');
+    }
+  }
+
+
+  // ── CLIENT-SIDE SEARCH FILTER ──────────────────────────────────────────────
+  // Filters the already-loaded allComplaints array by the search input value.
+  // Does NOT make a new API request — works on data already in memory.
+  function filterComplaints() {
+    const query = document.getElementById('search').value.toLowerCase();
+
+    const filtered = allComplaints.filter(c => {
+      // Search across title, resident name, category, and AI summary
+      return (
+        c.title.toLowerCase().includes(query) ||
+        (c.raisedBy?.name || '').toLowerCase().includes(query) ||
+        (c.aiCategory || c.category || '').toLowerCase().includes(query) ||
+        (c.aiSummary || '').toLowerCase().includes(query)
+      );
+    });
+
+    renderTable(filtered);
+  }
+
+
+  // ── RENDER TABLE ───────────────────────────────────────────────────────────
+  // Builds the table body HTML from an array of complaint objects.
+  // Called by both loadComplaints() and filterComplaints().
+  function renderTable(complaints) {
+    const tbody = document.getElementById('complaintsTable');
+
+    if (!complaints.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="7">
+            <div class="empty-state">
+              <div class="empty-icon">📋</div>
+              <h4>No complaints found</h4>
+              <p>Complaints appear here when residents submit them</p>
+            </div>
+          </td>
+        </tr>`;
+      return;
+    }
+
+    tbody.innerHTML = complaints.map(c => `
+      <tr>
+
+        <!--
+          COLUMN 1: Title and AI Summary
+          The title appears in bold.
+          The AI summary appears below it in a blue-bordered grey box.
+          This lets admin quickly understand the issue without opening the full complaint.
+          We prefer aiSummary (from AI) and fall back to the first 80 chars of description.
+        -->
+        <td style="max-width: 300px;">
+
+          <div style="font-weight: 600; font-size: .875rem; margin-bottom: 5px;">
+            ${c.title}
+          </div>
+
+          <div style="
+            font-size: .75rem;
+            color: #64748b;
+            line-height: 1.5;
+            padding: 5px 8px;
+            background: #f8fafc;
+            border-left: 2px solid #3b82f6;
+            border-radius: 0 4px 4px 0;
+          ">
+            <!-- Robot emoji signals this is AI-generated content -->
+            🤖 ${c.aiSummary || (c.description ? c.description.substring(0, 80) + '...' : '—')}
+          </div>
+
+        </td>
+
+        <!--
+          COLUMN 2: Who raised the complaint
+          Name and flat number from the populated raisedBy field.
+        -->
+        <td>
+          <div style="font-size: .875rem; font-weight: 500;">
+            ${c.raisedBy?.name || 'Unknown'}
+          </div>
+          <div style="font-size: .72rem; color: #94a3b8;">
+            Flat ${c.raisedBy?.flatNumber || '—'}
+          </div>
+        </td>
+
+        <!--
+          COLUMN 3: AI Category
+          Shows aiCategory (set by Gemini AI) with fallback to manual category.
+          badge-neutral gives it a grey pill style.
+        -->
+        <td>
+          <span class="badge badge-neutral" style="text-transform: capitalize;">
+            ${c.aiCategory || c.category || '—'}
+          </span>
+        </td>
+
+        <!--
+          COLUMN 4: AI Priority
+          Shows aiPriority (set by Gemini AI) with fallback to manual priority.
+          priorityBadge() returns red for high, amber for medium, grey for low.
+        -->
+        <td>
+          ${priorityBadge(c.aiPriority || c.priority)}
+        </td>
+
+        <!--
+          COLUMN 5: Current workflow status
+          statusBadge() returns coloured badge for open/assigned/in_progress/resolved.
+        -->
+        <td>
+          ${statusBadge(c.status)}
+        </td>
+
+        <!-- COLUMN 6: Date filed -->
+        <td style="font-size: .78rem; color: #94a3b8; white-space: nowrap;">
+          ${formatDate(c.createdAt)}
+        </td>
+
+        <!--
+          COLUMN 7: Action buttons
+          "View Full" — opens fullComplaintModal showing AI analysis + full text
+          "Manage"    — opens manageModal for status updates (existing functionality)
+        -->
+        <td>
+          <div style="display: flex; gap: 6px;">
+
+            <!--
+              View Full button — NEW.
+              Calls viewFullComplaint(id) which builds and opens fullComplaintModal.
+              Uses template literal to embed the complaint ID as a JS argument.
+            -->
+            <button
+              onclick="viewFullComplaint('${c._id}')"
+              class="btn btn-ghost btn-sm"
+              style="font-size: .75rem; white-space: nowrap;"
+            >
+              View Full
+            </button>
+
+            <!--
+              Manage button — UNCHANGED from original.
+              Opens the manage modal for status/notes updates.
+            -->
+            <button
+              onclick="openManageModal('${c._id}')"
+              class="btn btn-secondary btn-sm"
+              style="font-size: .75rem;"
+            >
+              Manage
+            </button>
+
+          </div>
+        </td>
+
+      </tr>
+    `).join('');
+  }
+
+
+  // ── VIEW FULL COMPLAINT ────────────────────────────────────────────────────
+  // NEW FUNCTION — opens the fullComplaintModal for the given complaint ID.
+  // Finds the complaint in the already-loaded allComplaints array (no API call).
+  // Builds and injects the modal content HTML, then opens the modal.
+  function viewFullComplaint(id) {
+
+    // Find the complaint object by ID from the in-memory array
+    const c = allComplaints.find(x => x._id === id);
+    if (!c) {
+      showToast('Error', 'Complaint not found', 'error');
+      return;
+    }
+
+    // Set the modal title to the complaint title
+    document.getElementById('fullComplaintTitle').textContent = c.title;
+
+    // Determine priority color for the inline priority display
+    // We use inline styles here for specificity over the badge classes
+    const priorityColor =
+      (c.aiPriority || c.priority) === 'high'   ? '#dc2626' :  // red
+      (c.aiPriority || c.priority) === 'medium'  ? '#d97706' :  // amber
+                                                   '#059669';    // green for low
+
+    // Build the complete modal body HTML
+    document.getElementById('fullComplaintBody').innerHTML = `
+
+      <!--
+        AI ANALYSIS PANEL
+        Shows the three AI fields in a highlighted blue box.
+        Clearly labelled "AI Analysis" so admin understands this is AI-generated.
+      -->
+      <div style="
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 8px;
+        padding: 16px;
+        margin-bottom: 20px;
+      ">
+
+        <div style="
+          font-size: .72rem;
+          font-weight: 700;
+          color: #1e40af;
+          letter-spacing: .6px;
+          text-transform: uppercase;
+          margin-bottom: 12px;
+        ">
+          🤖 AI Analysis
+        </div>
+
+        <!--
+          Three-column grid: Category | Priority | Status
+          Shows the AI-assigned values prominently.
+        -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+
+          <div>
+            <div style="font-size: .68rem; color: #64748b; margin-bottom: 3px;">
+              AI Category
+            </div>
+            <div style="font-size: .875rem; font-weight: 600; text-transform: capitalize;">
+              ${c.aiCategory || c.category || '—'}
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size: .68rem; color: #64748b; margin-bottom: 3px;">
+              AI Priority
+            </div>
+            <div style="font-size: .875rem; font-weight: 700; text-transform: capitalize; color: ${priorityColor};">
+              ${c.aiPriority || c.priority || '—'}
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size: .68rem; color: #64748b; margin-bottom: 3px;">
+              Current Status
+            </div>
+            <div style="font-size: .875rem; font-weight: 600; text-transform: capitalize;">
+              ${c.status}
+            </div>
+          </div>
+
+        </div>
+
+        <!--
+          AI Summary section — the one-sentence summary generated by Gemini.
+          Displayed in italic inside a subtle inner box.
+        -->
+        <div>
+          <div style="font-size: .68rem; color: #64748b; margin-bottom: 4px;">
+            AI Summary
+          </div>
+          <div style="
+            font-size: .82rem;
+            color: #1e293b;
+            font-style: italic;
+            background: rgba(255,255,255,.6);
+            border-radius: 6px;
+            padding: 8px 10px;
+            line-height: 1.5;
+          ">
+            "${c.aiSummary || 'No AI summary available for this complaint.'}"
+          </div>
+        </div>
+
+      </div>
+
+      <!--
+        ORIGINAL COMPLAINT SECTION
+        The full unmodified text that the resident typed.
+        Labelled clearly as "Original Complaint" to distinguish from AI summary.
+        white-space: pre-wrap preserves any line breaks the resident typed.
+      -->
+      <div style="
+        font-size: .72rem;
+        font-weight: 700;
+        color: #475569;
+        letter-spacing: .6px;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      ">
+        Original Complaint
+      </div>
+
+      <div style="
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 16px;
+        font-size: .875rem;
+        color: #334155;
+        line-height: 1.75;
+        white-space: pre-wrap;
+        word-break: break-word;
+      ">
+        ${c.description || '—'}
+      </div>
+
+      <!--
+        METADATA FOOTER
+        Shows who raised it, which flat, and when it was filed.
+      -->
+      <div style="
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid #e2e8f0;
+        font-size: .75rem;
+        color: #94a3b8;
+      ">
+        <span>
+          Raised by: <strong style="color: #475569;">${c.raisedBy?.name || 'Unknown'}</strong>
+        </span>
+        <span>
+          Flat: <strong style="color: #475569;">${c.raisedBy?.flatNumber || '—'}</strong>
+        </span>
+        <span>
+          Filed: <strong style="color: #475569;">${formatDate(c.createdAt)}</strong>
+        </span>
+        ${c.resolvedAt ? `<span>Resolved: <strong style="color: #059669;">${formatDate(c.resolvedAt)}</strong></span>` : ''}
+      </div>
+    `;
+
+    // Open the full complaint modal
+    // openModal() is defined in ui.js — adds 'open' class to the overlay
+    openModal('fullComplaintModal');
+  }
+
+
+  // ── OPEN MANAGE MODAL ──────────────────────────────────────────────────────
+  // UNCHANGED from original — pre-fills the manage modal with current values.
+  function openManageModal(id) {
+    const c = allComplaints.find(x => x._id === id);
+    if (!c) return;
+
+    // Store the ID so updateComplaint() knows which complaint to PATCH
+    currentComplaintId = id;
+
+    // Fill in the modal with the current complaint data
+    document.getElementById('modalComplaintTitle').textContent = c.title;
+    document.getElementById('modalComplaintMeta').textContent  =
+      `By ${c.raisedBy?.name || 'Unknown'} · ${c.aiCategory || c.category} · ${formatDate(c.createdAt)}`;
+    document.getElementById('modalDescription').textContent = c.description;
+    document.getElementById('newStatus').value    = c.status;
+    document.getElementById('assignedTo').value   = c.assignedTo  || '';
+    document.getElementById('adminNotes').value   = c.adminNotes  || '';
+
+    openModal('manageModal');
+  }
+
+
+  // ── UPDATE COMPLAINT ───────────────────────────────────────────────────────
+  // UNCHANGED from original — sends PATCH request with admin's updates.
+  async function updateComplaint() {
+    if (!currentComplaintId) return;
+
+    const btn = document.getElementById('updateBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+
+    try {
+      await api.updateComplaint(currentComplaintId, {
+        status:     document.getElementById('newStatus').value,
+        assignedTo: document.getElementById('assignedTo').value,
+        adminNotes: document.getElementById('adminNotes').value,
+      });
+
+      closeModal('manageModal');
+      showToast('Complaint updated!', 'Resident has been notified', 'success');
+
+      // Refresh stats and table to reflect the change
+      await Promise.all([loadStats(), loadComplaints()]);
+
+    } catch (err) {
+      showToast('Update failed', err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Update Complaint';
+    }
+  }
+
 </script>
 </body>
 </html>

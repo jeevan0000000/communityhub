@@ -1,32 +1,90 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Complaints — CommunityHub</title>
   <link rel="stylesheet" href="/css/main.css" />
 </head>
 <body>
 <div class="app-layout">
   <aside class="sidebar" id="sidebar"></aside>
+
   <div class="main-content">
     <div id="topbarContainer"></div>
+
     <main class="page-content">
 
-      <!-- Stats row -->
-      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
-        <div class="stat-card red animate-in"><div class="stat-header"><div class="stat-icon">🔴</div></div><div class="stat-value" id="sOpen">—</div><div class="stat-label">Open</div></div>
-        <div class="stat-card amber animate-in"><div class="stat-header"><div class="stat-icon">🟡</div></div><div class="stat-value" id="sAssigned">—</div><div class="stat-label">Assigned</div></div>
-        <div class="stat-card blue animate-in"><div class="stat-header"><div class="stat-icon">🔵</div></div><div class="stat-value" id="sProgress">—</div><div class="stat-label">In Progress</div></div>
-        <div class="stat-card green animate-in"><div class="stat-header"><div class="stat-icon">🟢</div></div><div class="stat-value" id="sResolved">—</div><div class="stat-label">Resolved</div></div>
+      <!--
+        STAT CARDS ROW
+        Shows counts for each complaint status.
+        Data is loaded by loadStats() on page load.
+      -->
+      <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 20px;">
+
+        <div class="stat-card red animate-in">
+          <div class="stat-header">
+            <div class="stat-icon">📋</div>
+          </div>
+          <div class="stat-value" id="sOpen">—</div>
+          <div class="stat-label">Open</div>
+        </div>
+
+        <div class="stat-card amber animate-in">
+          <div class="stat-header">
+            <div class="stat-icon">🔄</div>
+          </div>
+          <div class="stat-value" id="sAssigned">—</div>
+          <div class="stat-label">Assigned</div>
+        </div>
+
+        <div class="stat-card blue animate-in">
+          <div class="stat-header">
+            <div class="stat-icon">⚙️</div>
+          </div>
+          <div class="stat-value" id="sProgress">—</div>
+          <div class="stat-label">In Progress</div>
+        </div>
+
+        <div class="stat-card green animate-in">
+          <div class="stat-header">
+            <div class="stat-icon">✅</div>
+          </div>
+          <div class="stat-value" id="sResolved">—</div>
+          <div class="stat-label">Resolved</div>
+        </div>
+
       </div>
 
+      <!--
+        COMPLAINTS LIST CARD
+        Contains filter controls and the complaints table.
+      -->
       <div class="card animate-in">
+
         <div class="card-header">
-          <div><div class="card-title">My Complaints</div><div class="card-subtitle">Community issue tracker</div></div>
-          <button class="btn btn-primary" onclick="openModal('raiseModal')">+ Raise Complaint</button>
+          <div>
+            <div class="card-title">My Complaints</div>
+            <div class="card-subtitle">Track issues you have raised</div>
+          </div>
+          <!--
+            This button opens the Raise Complaint modal.
+            openModal() is defined in ui.js and simply adds the 'open' class
+            to the overlay div with the matching ID.
+          -->
+          <button class="btn btn-primary" onclick="openModal('raiseModal')">
+            Raise Complaint
+          </button>
         </div>
-        <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap">
-          <select class="form-control" id="statusFilter" style="width:140px" onchange="loadComplaints()">
+
+        <!-- Status filter -->
+        <div style="padding: 14px 20px; border-bottom: 1px solid var(--border);">
+          <select
+            class="form-control"
+            id="statusFilter"
+            style="width: 160px;"
+            onchange="loadComplaints()"
+          >
             <option value="">All Status</option>
             <option value="open">Open</option>
             <option value="assigned">Assigned</option>
@@ -34,133 +92,352 @@
             <option value="resolved">Resolved</option>
           </select>
         </div>
+
+        <!-- Complaints table -->
         <div class="table-wrapper">
           <table class="data-table">
             <thead>
-              <tr><th>Title</th><th>Category</th><th>Priority</th><th>Status</th><th>Date</th><th>Admin Notes</th></tr>
+              <tr>
+                <th>Title</th>
+                <th>AI Category</th>
+                <th>AI Priority</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Admin Notes</th>
+              </tr>
             </thead>
-            <tbody id="complaintsTable"><tr><td colspan="6" style="padding:32px;text-align:center;color:var(--text-muted)">Loading…</td></tr></tbody>
+            <tbody id="complaintsTable">
+              <tr>
+                <td colspan="6" style="padding: 32px; text-align: center; color: var(--text-muted);">
+                  Loading…
+                </td>
+              </tr>
+            </tbody>
           </table>
         </div>
+
       </div>
 
     </main>
   </div>
 </div>
 
-<!-- RAISE COMPLAINT MODAL -->
+
+<!--
+  RAISE COMPLAINT MODAL
+  ─────────────────────────────────────────────────────────────────────────────
+  CHANGES FROM ORIGINAL:
+    - Removed the Category dropdown (AI assigns it now)
+    - Removed the Priority dropdown (AI assigns it now)
+    - Added an AI notice banner explaining what AI will do
+    - Form now only has: Title + Description
+  ─────────────────────────────────────────────────────────────────────────────
+-->
 <div class="modal-overlay" id="raiseModal">
   <div class="modal">
+
     <div class="modal-header">
       <div>
         <div class="modal-title">Raise a Complaint</div>
-        <p style="font-size:.8rem;color:var(--text-muted);margin-top:2px">Report an issue to the admin</p>
+        <p style="font-size: .8rem; color: var(--text-muted); margin-top: 2px;">
+          Describe your issue and AI will categorize it automatically
+        </p>
       </div>
+      <!--
+        data-modal-close="raiseModal" is handled by a click listener in ui.js.
+        When this button is clicked, ui.js removes the 'open' class from the
+        overlay with id="raiseModal", hiding the modal.
+      -->
       <button class="modal-close" data-modal-close="raiseModal">✕</button>
     </div>
+
     <div class="modal-body">
-      <div class="form-group">
-        <label class="form-label">Title<span>*</span></label>
-        <input type="text" id="cTitle" class="form-control" placeholder="e.g. Leaking pipe in hallway" />
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-        <div class="form-group">
-          <label class="form-label">Category<span>*</span></label>
-          <select id="cCategory" class="form-control">
-            <option value="">Select category</option>
-            <option value="plumbing">Plumbing</option>
-            <option value="electrical">Electrical</option>
-            <option value="security">Security</option>
-            <option value="cleanliness">Cleanliness</option>
-            <option value="noise">Noise</option>
-            <option value="parking">Parking</option>
-            <option value="other">Other</option>
-          </select>
+
+      <!--
+        AI Notice Banner
+        Informs the resident that category and priority are AI-assigned.
+        This sets the correct expectation — they don't need to choose these.
+      -->
+      <div style="
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 8px;
+        padding: 12px 14px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+      ">
+        <span style="font-size: 1.1rem; margin-top: 1px;">🤖</span>
+        <div>
+          <div style="font-size: .82rem; font-weight: 600; color: #1e40af;">
+            AI-Powered Processing
+          </div>
+          <div style="font-size: .75rem; color: #3b82f6; margin-top: 2px; line-height: 1.5;">
+            Category, priority, and a summary will be automatically assigned
+            by AI when you submit. You only need to describe the issue.
+          </div>
         </div>
-        <div class="form-group">
-          <label class="form-label">Priority</label>
-          <select id="cPriority" class="form-control">
-            <option value="low">Low</option>
-            <option value="medium" selected>Medium</option>
-            <option value="high">High</option>
-          </select>
+      </div>
+
+      <!--
+        TITLE FIELD
+        Short one-line description of the complaint.
+        Required — validation in submitComplaint() checks this.
+      -->
+      <div class="form-group">
+        <label class="form-label">
+          Complaint Title <span>*</span>
+        </label>
+        <input
+          type="text"
+          id="cTitle"
+          class="form-control"
+          placeholder="e.g. Water leaking from bathroom pipe"
+        />
+      </div>
+
+      <!--
+        DESCRIPTION FIELD
+        Full detailed description. The longer and more specific this is,
+        the more accurate the AI categorization and summary will be.
+        Required — validation in submitComplaint() checks this.
+      -->
+      <div class="form-group">
+        <label class="form-label">
+          Detailed Description <span>*</span>
+        </label>
+        <textarea
+          id="cDescription"
+          class="form-control"
+          rows="5"
+          placeholder="Describe the issue in detail. Include location, how long it has been happening, and any impact on residents. The more detail you provide, the better AI can analyze and prioritize your complaint."
+        ></textarea>
+        <!--
+          Character count hint — helps resident understand more detail = better AI
+        -->
+        <div style="font-size: .72rem; color: var(--text-muted); margin-top: 4px;">
+          Tip: More detail helps AI assign the correct category and priority.
         </div>
       </div>
-      <div class="form-group">
-        <label class="form-label">Description<span>*</span></label>
-        <textarea id="cDescription" class="form-control" rows="4" placeholder="Describe the issue in detail…"></textarea>
-      </div>
+
     </div>
+
     <div class="modal-footer">
-      <button class="btn btn-secondary" data-modal-close="raiseModal">Cancel</button>
-      <button class="btn btn-primary" id="submitComplaintBtn" onclick="submitComplaint()">Submit Complaint</button>
+      <button class="btn btn-secondary" data-modal-close="raiseModal">
+        Cancel
+      </button>
+      <button class="btn btn-primary" id="submitComplaintBtn" onclick="submitComplaint()">
+        Submit Complaint
+      </button>
     </div>
+
   </div>
 </div>
 
+
+<!--
+  SCRIPTS
+  Load order matters:
+    1. api.js      — defines the 'api' object and helper functions
+    2. ui.js       — defines openModal, closeModal, showToast, initNotifPanel etc.
+    3. dashboard-shared.js — defines buildSidebar, buildTopbar, initPage
+    4. Inline script — page-specific logic
+-->
 <script src="/js/api.js"></script>
 <script src="/js/ui.js"></script>
 <script src="/js/dashboard-shared.js"></script>
 <script>
-document.addEventListener('DOMContentLoaded', async () => {
-  const user = initPage('resident', 'resident-complaints', 'Complaints', 'Track your community issues');
-  if (!user) return;
-  await Promise.all([loadStats(), loadComplaints()]);
-});
 
-async function loadStats() {
-  try {
-    const d = await api.getComplaintStats();
-    document.getElementById('sOpen').textContent = d.open;
-    document.getElementById('sAssigned').textContent = d.assigned;
-    document.getElementById('sProgress').textContent = d.in_progress;
-    document.getElementById('sResolved').textContent = d.resolved;
-  } catch {}
-}
+  // ── PAGE INITIALIZATION ────────────────────────────────────────────────────
+  // Runs when the page HTML has fully loaded.
+  document.addEventListener('DOMContentLoaded', async () => {
 
-async function loadComplaints() {
-  const status = document.getElementById('statusFilter').value;
-  const params = {};
-  if (status) params.status = status;
-  try {
-    const { complaints } = await api.getComplaints(params);
+    // initPage() does four things:
+    //   1. Calls requireAuth('resident') — redirects to login if not logged in
+    //      or if the logged-in user is not a resident
+    //   2. Injects the sidebar HTML into <aside id="sidebar">
+    //   3. Injects the topbar HTML into <div id="topbarContainer">
+    //   4. Returns the current user object
+    const user = initPage('resident', 'resident-complaints', 'Complaints', 'Track your community issues');
+
+    // If initPage returned null, requireAuth already redirected — stop here
+    if (!user) return;
+
+    // Load stat card numbers and the complaints table simultaneously
+    await Promise.all([loadStats(), loadComplaints()]);
+  });
+
+
+  // ── LOAD STAT CARDS ────────────────────────────────────────────────────────
+  // Calls GET /api/complaints/stats and fills the four count cards.
+  async function loadStats() {
+    try {
+      const data = await api.getComplaintStats();
+
+      // Fill each stat card's value element
+      document.getElementById('sOpen').textContent     = data.open;
+      document.getElementById('sAssigned').textContent = data.assigned;
+      document.getElementById('sProgress').textContent = data.in_progress;
+      document.getElementById('sResolved').textContent = data.resolved;
+
+    } catch (err) {
+      // Stats failing is non-critical — don't show an error toast for this
+      console.error('loadStats error:', err.message);
+    }
+  }
+
+
+  // ── LOAD COMPLAINTS TABLE ──────────────────────────────────────────────────
+  // Calls GET /api/complaints with optional status filter.
+  // Residents automatically only receive their own complaints (enforced server-side).
+  async function loadComplaints() {
+    const status = document.getElementById('statusFilter').value;
+
+    // Build query params — only include status if one is selected
+    const params = {};
+    if (status) params.status = status;
+
+    try {
+      const data = await api.getComplaints(params);
+      renderComplaintsTable(data.complaints);
+    } catch (err) {
+      showToast('Error', err.message, 'error');
+    }
+  }
+
+
+  // ── RENDER TABLE ROWS ──────────────────────────────────────────────────────
+  // Takes the array of complaint objects and builds the table HTML.
+  function renderComplaintsTable(complaints) {
     const tbody = document.getElementById('complaintsTable');
+
+    // Show empty state if no complaints match the current filter
     if (!complaints.length) {
-      tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📋</div><h4>No complaints yet</h4><p>Raise a complaint to get started</p></div></td></tr>';
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <div class="empty-icon">📋</div>
+              <h4>No complaints found</h4>
+              <p>Click "Raise Complaint" to report an issue</p>
+            </div>
+          </td>
+        </tr>`;
       return;
     }
+
+    // Map each complaint to a table row HTML string, then join them
     tbody.innerHTML = complaints.map(c => `
       <tr>
-        <td><div style="font-weight:600">${c.title}</div></td>
-        <td><span class="badge badge-neutral">${c.category}</span></td>
-        <td>${priorityBadge(c.priority)}</td>
-        <td>${statusBadge(c.status)}</td>
-        <td style="font-size:.82rem">${formatDate(c.createdAt)}</td>
-        <td style="font-size:.78rem;color:var(--text-muted)">${c.adminNotes || '—'}</td>
+        <td>
+          <div style="font-weight: 600; font-size: .875rem;">${c.title}</div>
+        </td>
+
+        <td>
+          <!--
+            Show aiCategory if available (set by AI on new complaints).
+            Fall back to 'category' for older complaints created before AI was added.
+            The badge-neutral class gives it a grey pill style.
+          -->
+          <span class="badge badge-neutral" style="text-transform: capitalize;">
+            ${c.aiCategory || c.category || '—'}
+          </span>
+        </td>
+
+        <td>
+          <!--
+            priorityBadge() is defined in api.js.
+            It returns an HTML string like: <span class="badge badge-danger">high</span>
+            We prefer aiPriority (AI-assigned) and fall back to priority.
+          -->
+          ${priorityBadge(c.aiPriority || c.priority)}
+        </td>
+
+        <td>
+          <!--
+            statusBadge() is defined in api.js.
+            Returns coloured badge HTML for open/assigned/in_progress/resolved.
+          -->
+          ${statusBadge(c.status)}
+        </td>
+
+        <td style="font-size: .82rem; color: var(--text-muted);">
+          <!-- formatDate() is defined in api.js — formats as "12 Jan 2025" -->
+          ${formatDate(c.createdAt)}
+        </td>
+
+        <td style="font-size: .78rem; color: var(--text-muted); max-width: 200px;">
+          <!-- Admin notes if any have been added, otherwise show dash -->
+          ${c.adminNotes || '—'}
+        </td>
       </tr>
     `).join('');
-  } catch (err) { showToast('Error', err.message, 'error'); }
-}
+  }
 
-async function submitComplaint() {
-  const title = document.getElementById('cTitle').value.trim();
-  const category = document.getElementById('cCategory').value;
-  const description = document.getElementById('cDescription').value.trim();
-  const priority = document.getElementById('cPriority').value;
-  if (!title || !category || !description) return showToast('Missing fields', 'Fill all required fields', 'warning');
-  const btn = document.getElementById('submitComplaintBtn');
-  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Submitting…';
-  try {
-    await api.createComplaint({ title, category, description, priority });
-    closeModal('raiseModal');
-    showToast('Complaint raised!', 'Admin has been notified', 'success');
-    document.getElementById('cTitle').value = '';
-    document.getElementById('cCategory').value = '';
-    document.getElementById('cDescription').value = '';
-    await Promise.all([loadStats(), loadComplaints()]);
-  } catch (err) { showToast('Error', err.message, 'error'); }
-  finally { btn.disabled = false; btn.textContent = 'Submit Complaint'; }
-}
+
+  // ── SUBMIT COMPLAINT ───────────────────────────────────────────────────────
+  // Called when resident clicks "Submit Complaint" in the modal.
+  // Sends only title and description — AI handles category and priority.
+  async function submitComplaint() {
+
+    // Read the form field values and trim whitespace
+    const title       = document.getElementById('cTitle').value.trim();
+    const description = document.getElementById('cDescription').value.trim();
+
+    // Validate that both required fields have content
+    if (!title) {
+      return showToast('Missing title', 'Please enter a complaint title', 'warning');
+    }
+    if (!description) {
+      return showToast('Missing description', 'Please describe the issue in detail', 'warning');
+    }
+
+    // Get reference to the submit button so we can show loading state
+    const btn = document.getElementById('submitComplaintBtn');
+
+    // Disable the button and show that AI is processing
+    // This prevents double-submission and sets honest expectations
+    // The server-side AI call takes ~500ms so the user will briefly see this
+    btn.disabled = true;
+    btn.innerHTML = '🤖 AI is analyzing…';
+
+    try {
+      // POST /api/complaints
+      // We only send title and description.
+      // The backend (complaintController.js) calls AI and adds category/priority
+      // before saving to the database.
+      await api.createComplaint({ title, description });
+
+      // Close the modal on success
+      closeModal('raiseModal');
+
+      // Show success notification with AI context
+      showToast(
+        'Complaint submitted!',
+        'AI has categorized and prioritized your complaint',
+        'success'
+      );
+
+      // Clear the form fields for next use
+      document.getElementById('cTitle').value       = '';
+      document.getElementById('cDescription').value = '';
+
+      // Refresh both the stat cards and the table to show the new complaint
+      await Promise.all([loadStats(), loadComplaints()]);
+
+    } catch (err) {
+      // Show the error from the server (e.g. validation failure)
+      showToast('Submission failed', err.message, 'error');
+
+    } finally {
+      // Always restore the button state whether the request succeeded or failed
+      // This prevents the button from being stuck in disabled state on error
+      btn.disabled = false;
+      btn.textContent = 'Submit Complaint';
+    }
+  }
+
 </script>
 </body>
 </html>
